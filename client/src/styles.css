@@ -1,0 +1,92 @@
+:root {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --line: #334155;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --accent: #f97316;
+  --accent-ink: #1c0f04;
+  --ok: #22c55e;
+  --radius: 14px;
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1 { font-size: 1.6rem; margin: 0.2rem 0 1rem; }
+h2 { font-size: 1.15rem; margin: 0 0 0.6rem; }
+h3 { font-size: 1rem; margin: 0; }
+p { margin: 0.4rem 0; }
+
+.app { min-height: 100dvh; display: flex; flex-direction: column; }
+.content { flex: 1; padding-bottom: 76px; }
+.page { max-width: 640px; margin: 0 auto; padding: 1rem 1rem 2rem; padding-top: max(1rem, env(safe-area-inset-top)); }
+
+.tabbar {
+  position: fixed; inset: auto 0 0 0; display: flex; background: #0b1222; border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabbar button {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 10px;
+  background: none; border: 0; color: var(--muted); font-size: 0.72rem;
+}
+.tabbar button span { font-size: 1.2rem; }
+.tabbar button.active { color: var(--accent); }
+
+button, input, select {
+  font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line);
+  border-radius: 10px; padding: 0.7rem 0.9rem;
+}
+button { cursor: pointer; }
+button:disabled { opacity: 0.5; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button.link { background: none; border: 0; color: var(--muted); padding: 0 0.4rem; }
+.block { display: block; width: 100%; margin-top: 0.6rem; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; margin: 0.8rem 0; }
+.card header { display: flex; justify-content: space-between; gap: 0.6rem; align-items: baseline; }
+.card.warmup { opacity: 0.85; border-style: dashed; }
+.target { color: var(--accent); font-size: 0.85rem; white-space: nowrap; }
+.muted { color: var(--muted); }
+.eyebrow { color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; margin: 0; }
+.error { color: #f87171; }
+.notice { background: #422006; color: #fed7aa; padding: 0.6rem 0.8rem; border-radius: 10px; }
+.last { font-size: 0.85rem; color: var(--muted); }
+
+.sets { margin: 0.6rem 0 0; padding-left: 0; list-style: none; }
+.sets li { display: flex; justify-content: space-between; padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
+.sets li span { color: var(--ok); }
+
+.logger { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 0.5rem; margin-top: 0.7rem; align-items: end; }
+.logger label { display: flex; flex-direction: column; font-size: 0.75rem; color: var(--muted); gap: 4px; }
+.logger input { width: 100%; font-size: 1.1rem; text-align: center; }
+
+.toggles { display: flex; gap: 0.5rem; margin-top: 0.7rem; }
+.toggles button { flex: 1; font-size: 0.85rem; padding: 0.5rem; }
+.toggles button.on, .segmented button.on { border-color: var(--accent); color: var(--accent); }
+.steps, .checks { margin: 0.6rem 0 0; padding-left: 1.2rem; line-height: 1.45; }
+.checks li::marker { content: '✓  '; color: var(--ok); }
+
+.segmented { display: flex; gap: 0.4rem; margin-top: 0.6rem; overflow-x: auto; }
+.segmented button { white-space: nowrap; font-size: 0.85rem; padding: 0.5rem 0.7rem; }
+
+.chart { width: 100%; height: auto; margin-top: 0.5rem; }
+.chart .axis { stroke: var(--line); }
+.chart .line { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.chart .dot { fill: var(--accent); }
+.chart .tick { fill: var(--muted); font-size: 11px; }
+
+.table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.table th, .table td { text-align: left; padding: 0.45rem 0.3rem; border-bottom: 1px solid var(--line); }
+.table th { color: var(--muted); font-weight: 500; }
+.pb { color: var(--accent); font-weight: 700; font-size: 0.75rem; }
+
+.weeknav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-top: 0.8rem; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0.7rem 0.4rem; text-align: center; }
+.stat strong { display: block; font-size: 1.25rem; }
+.stat span { font-size: 0.72rem; color: var(--muted); }
+.history-line { font-size: 0.9rem; }

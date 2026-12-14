@@ -1,0 +1,62 @@
+// A live copy of the signed-in user's FitTrack data. Firestore listeners keep it current (including
+// writes made offline, which show at once and sync later); pages read it through api.js.
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { db } from './firebase.js';
+
+export const COLLECTIONS = {
+  sessions: 'fitSessions',
+  sets: 'fitSets',
+  weights: 'fitWeights',
+  custom: 'fitExercises',
+  state: 'fitState',
+};
+
+const empty = () => ({ uid: null, ready: false, error: null, sessions: [], sets: [], weights: [], custom: [], state: { nextDayOrder: 1 } });
+let data = empty();
+const listeners = new Set();
+let unsubs = [];
+
+const emit = () => listeners.forEach((fn) => fn());
+export const getData = () => data;
+/** Calls `fn` whenever the data changes; returns the unsubscribe function. */
+export function subscribe(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+/** Replace part of the data (used for optimistic updates right after a write). */
+export function patch(partial) {
+  data = { ...data, ...partial };
+  emit();
+}
+
+/** Start listening to a user's data (or stop, with null). Resolves once everything has loaded once. */
+export function connect(uid) {
+  unsubs.forEach((u) => u());
+  unsubs = [];
+  data = { ...empty(), uid };
+  emit();
+  if (!uid) return Promise.resolve();
+  const keys = Object.keys(COLLECTIONS);
+  const loaded = new Set();
+  return new Promise((resolve) => {
+    for (const key of keys) {
+      const q = query(collection(db, COLLECTIONS[key]), where('userId', '==', uid));
+      unsubs.push(onSnapshot(q, (snap) => {
+        const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (key === 'state') data = { ...data, state: { nextDayOrder: 1, ...(rows[0] || {}) } };
+        else data = { ...data, [key]: rows };
+        loaded.add(key);
+        if (loaded.size === keys.length && !data.ready) { data = { ...data, ready: true }; resolve(); }
+        emit();
+      }, (err) => {
+        // A collection the database rules don't allow yet (rules not published) shouldn't block the app.
+        console.error(`FitTrack: ${COLLECTIONS[key]}`, err);
+        loaded.add(key);
+        data = { ...data, error: err.code === 'permission-denied' ? 'permission' : err.message };
+        if (loaded.size === keys.length && !data.ready) { data = { ...data, ready: true }; resolve(); }
+        emit();
+      }));
+    }
+  });
+}

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { useLive } from '../useLive.js';
 
 const STATUS = { DONE: '✅ Done', SKIPPED: '⏭️ Skipped', REST: '😴 Rest' };
 
@@ -13,12 +13,7 @@ function groupByExercise(sets) {
 }
 
 export default function History() {
-  const [sessions, setSessions] = useState(null);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    api.sessions().then(setSessions).catch((e) => setError(e.message));
-  }, []);
+  const [sessions, error] = useLive(() => api.sessions());
 
   if (error) return <div className="page error">{error}</div>;
   if (!sessions) return <div className="page muted">Loading…</div>;

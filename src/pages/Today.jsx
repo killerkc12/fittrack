@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api, flushQueue, pendingCount } from '../api.js';
+import { useEffect, useState } from 'react';
+import { api } from '../api.js';
+import { useLive } from '../useLive.js';
+import { GROUPS } from '../lib/library.js';
 
 const lines = (text) => (text ? text.split('\n').filter(Boolean) : []);
 
@@ -28,7 +30,7 @@ function ExerciseCard({ exercise, sessionId, sets, onLogged, onDeleted }) {
         weightKg: Number(weight) || 0,
         reps: Number(reps),
       });
-      onLogged({ ...saved, setNumber: saved.setNumber ?? mine.length + 1 });
+      onLogged(saved);
     } catch (err) {
       alert(err.message);
     } finally {
@@ -39,7 +41,7 @@ function ExerciseCard({ exercise, sessionId, sets, onLogged, onDeleted }) {
   return (
     <section className={`card exercise ${exercise.isWarmup ? 'warmup' : ''}`}>
       <header>
-        <h3>{exercise.name}</h3>
+        <h3>{exercise.name}{exercise.extra && <span className="tag">added</span>}</h3>
         <span className="target">
           {exercise.sets} × {exercise.reps}
           {exercise.rest ? ` · rest ${exercise.rest}` : ''}
@@ -61,13 +63,10 @@ function ExerciseCard({ exercise, sessionId, sets, onLogged, onDeleted }) {
                 <li key={s.id}>
                   <span>
                     Set {s.setNumber}: {s.weightKg || 'BW'} kg × {s.reps}
-                    {s.pending && <em> (offline, will sync)</em>}
                   </span>
-                  {!s.pending && (
-                    <button className="link" onClick={() => onDeleted(s.id)} aria-label="Delete set">
-                      ✕
-                    </button>
-                  )}
+                  <button className="link" onClick={() => onDeleted(s.id)} aria-label={`Delete set ${s.setNumber}`}>
+                    ✕
+                  </button>
                 </li>
               ))}
             </ol>
@@ -75,11 +74,11 @@ function ExerciseCard({ exercise, sessionId, sets, onLogged, onDeleted }) {
           <div className="logger">
             <label>
               kg
-              <input inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="0" />
+              <input aria-label={`${exercise.name} weight in kg`} inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="0" />
             </label>
             <label>
               reps
-              <input inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} placeholder="10" />
+              <input aria-label={`${exercise.name} reps`} inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} placeholder="10" />
             </label>
             <button className="primary" onClick={log} disabled={busy || reps === ''}>
               Log set {mine.length + 1}
@@ -118,34 +117,48 @@ function ExerciseCard({ exercise, sessionId, sets, onLogged, onDeleted }) {
   );
 }
 
+/** Pick an exercise from the library to add to today's workout. */
+function AddExercise({ sessionId, current }) {
+  const [lib, setLib] = useState([]);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { if (open) api.library().then(setLib); }, [open]);
+  if (!open) return <button className="block" onClick={() => setOpen(true)}>+ Add another exercise</button>;
+  const choices = lib.filter((e) => e.group !== 'Warm-up' && !current.includes(e.name));
+  return (
+    <div className="card">
+      <label className="field">
+        Add an exercise to today
+        <select defaultValue="" onChange={async (e) => { if (e.target.value) { await api.addExtra(sessionId, e.target.value); setOpen(false); } }}>
+          <option value="" disabled>Choose…</option>
+          {GROUPS.filter((g) => g !== 'Warm-up').map((g) => (
+            <optgroup key={g} label={g}>
+              {choices.filter((e) => e.group === g).map((e) => <option key={e.name}>{e.name}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <button className="link" onClick={() => setOpen(false)}>Cancel</button>
+    </div>
+  );
+}
+
 export default function Today() {
-  const [data, setData] = useState(null);
-  const [sets, setSets] = useState([]);
-  const [error, setError] = useState(null);
   const [skipNote, setSkipNote] = useState('');
-  const [pending, setPending] = useState(pendingCount());
-
-  const load = useCallback(async () => {
-    try {
-      setError(null);
-      if (navigator.onLine) await flushQueue();
-      setPending(pendingCount());
-      const today = await api.today();
-      setData(today);
-      if (today.activeSessionId) {
-        const session = await api.session(today.activeSessionId);
-        setSets(session.sets);
-      } else {
-        setSets([]);
-      }
-    } catch (err) {
-      setError(err.message);
-    }
-  }, []);
-
+  const [online, setOnline] = useState(navigator.onLine);
   useEffect(() => {
-    load();
-  }, [load]);
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+  }, []);
+  const [both, error, load] = useLive(async () => {
+    const today = await api.today();
+    const session = today.activeSessionId ? await api.session(today.activeSessionId) : null;
+    return { today, sets: session?.sets ?? [] };
+  });
+  const data = both?.today;
+  const sets = both?.sets ?? [];
 
   if (error) {
     return (
@@ -161,13 +174,11 @@ export default function Today() {
 
   async function start() {
     await api.start();
-    load();
   }
 
   async function skip() {
-    await api.skip(skipNote || undefined);
+    await api.skip(skipNote.trim() || undefined);
     setSkipNote('');
-    load();
   }
 
   if (day.kind === 'REST' && !activeSessionId) {
@@ -189,7 +200,7 @@ export default function Today() {
         Day {day.order} · {data.date}
       </p>
       <h1>{day.name}</h1>
-      {pending > 0 && <p className="notice">{pending} set(s) waiting to sync.</p>}
+      {!online && <p className="notice">You're offline. Sets you log are saved on this phone and sync when you're back online.</p>}
 
       {!activeSessionId && (
         <div className="card ask">
@@ -200,6 +211,8 @@ export default function Today() {
           </button>
           <input
             className="block"
+            aria-label="Reason for skipping (optional)"
+            maxLength={200}
             placeholder="Reason for skipping (optional)"
             value={skipNote}
             onChange={(e) => setSkipNote(e.target.value)}
@@ -216,13 +229,12 @@ export default function Today() {
           exercise={ex}
           sessionId={activeSessionId}
           sets={sets}
-          onLogged={(s) => setSets((prev) => [...prev, s])}
-          onDeleted={async (id) => {
-            await api.deleteSet(id);
-            setSets((prev) => prev.filter((s) => s.id !== id));
-          }}
+          onLogged={() => {}}
+          onDeleted={(id) => api.deleteSet(id)}
         />
       ))}
+
+      {activeSessionId && <AddExercise sessionId={activeSessionId} current={exercises.map((e) => e.name)} />}
     </div>
   );
 }

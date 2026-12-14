@@ -10,14 +10,14 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.js',
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       devOptions: { enabled: true, type: 'module' },
       includeAssets: ['icon.svg'],
       manifest: {
         name: 'FitTrack',
         short_name: 'FitTrack',
         description: 'Daily workout rotation, set logging and progress.',
-        theme_color: '#0f172a',
+        theme_color: '#0b1222',
         background_color: '#0f172a',
         display: 'standalone',
         orientation: 'portrait',
@@ -30,7 +30,4 @@ export default defineConfig({
       },
     }),
   ],
-  server: {
-    proxy: { '/api': 'http://localhost:4000' },
-  },
 });

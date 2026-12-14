@@ -1,19 +1,27 @@
 {
   "name": "fittrack",
   "private": true,
-  "version": "0.1.0",
-  "description": "FitTrack — a personal gym tracker PWA: daily workout rotation, set logging, progress and weekly reports.",
-  "workspaces": [
-    "server",
-    "client"
-  ],
+  "version": "0.2.0",
+  "description": "FitTrack: a personal gym tracker PWA. Daily workout rotation, set logging, progress, weekly reports, body weight and an exercise library. Part of killerkc12.in.",
+  "type": "module",
   "scripts": {
-    "dev": "npm run dev --workspace server & npm run dev --workspace client",
-    "dev:server": "npm run dev --workspace server",
-    "dev:client": "npm run dev --workspace client",
-    "build": "npm run build --workspace client",
-    "db:up": "docker compose up -d db",
-    "db:migrate": "npm run db:migrate --workspace server",
-    "db:seed": "npm run db:seed --workspace server"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@killerkc12/shared": "https://codeload.github.com/killerkc12/killerkc12-shared/tar.gz/d1e970b28eb41666f7bda103a3f6e1dd2e63f5b6",
+    "firebase": "^12.19.0",
+    "posthog-js": "^1.449.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.7.0",
+    "vite": "^5.4.21",
+    "vite-plugin-pwa": "^0.21.2",
+    "vitest": "^2.1.9",
+    "workbox-precaching": "^7.4.1"
   }
 }

@@ -1,0 +1,74 @@
+import { FamilyBar, FamilyFooter, goToLogin } from '@killerkc12/shared';
+
+// Public page for signed-out visitors. Sign-in goes through auth.killerkc12.in.
+
+const features = [
+  ['🔁', 'Your split, in order', "Chest & triceps, back & biceps, legs, shoulders & core, cardio and rest days, one after another. Skip a day and the same workout is waiting tomorrow."],
+  ['⚡', 'Log a set in a tap', "Weight and reps are filled in from last time, so most sets are one tap. Last session's numbers sit right above."],
+  ['✅', 'How-to and form checks', 'Step-by-step instructions and a form checklist for every exercise in the plan.'],
+  ['📈', 'Progress you can see', 'Best weight, estimated one-rep max, volume and reps over time for each lift, plus your body weight trend.'],
+  ['🧾', 'A weekly report', "Workouts done and skipped, sets, total volume and the week's personal bests, compared with last week."],
+  ['📶', 'Works without signal', 'Gym basement with no network? Keep logging. Everything syncs when you are back online.'],
+];
+
+const day = [
+  ['Flat barbell bench press', '4 × 6–10', '60×10, 60×9, 62.5×8, 62.5×7'],
+  ['Incline dumbbell press', '3 × 8–12', '22×12, 22×11, 22×10'],
+  ['Triceps rope pushdown', '3 × 10–15', '25×15, 27.5×12, 27.5×11'],
+];
+
+export default function Landing() {
+  return (
+    <div className="landing">
+      <FamilyBar current="fittrack" maxWidth={1040} gutter="max(4vw, 16px)" />
+      <nav className="landing-nav">
+        <span className="brand"><span className="mark" aria-hidden>FK</span>FitTrack</span>
+        <button onClick={goToLogin}>Sign in</button>
+      </nav>
+
+      <header className="hero">
+        <div>
+          <p className="eyebrow">Free · Works offline · Install on your phone</p>
+          <h1>Your gym split, set by set, in your pocket</h1>
+          <p className="lead">
+            FitTrack tells you today's workout, remembers what you lifted last time, and shows whether you're getting
+            stronger. No spreadsheets at the gym.
+          </p>
+          <button className="primary" onClick={goToLogin}>Start tracking, free →</button>
+        </div>
+        <div className="card demo" aria-label="Example: today's workout">
+          <p className="eyebrow">Day 1 · Today</p>
+          <h2>Chest &amp; Triceps</h2>
+          {day.map(([n, target, last]) => (
+            <div key={n} className="demo-row">
+              <div><strong>{n}</strong><span className="target"> {target}</span></div>
+              <p className="last">Last time: {last}</p>
+            </div>
+          ))}
+        </div>
+      </header>
+
+      <section className="features" aria-label="Features">
+        {features.map(([icon, title, text]) => (
+          <div className="card" key={title}>
+            <p className="icon" aria-hidden>{icon}</p>
+            <h3>{title}</h3>
+            <p className="muted">{text}</p>
+          </div>
+        ))}
+      </section>
+
+      <section className="how">
+        <h2>How it works</h2>
+        <ol>
+          <li><strong>Sign in with Google.</strong> One free account for every killerkc12.in app.</li>
+          <li><strong>Open Today.</strong> Say yes to today's workout, or move it to tomorrow.</li>
+          <li><strong>Log your sets.</strong> Check Progress and the weekly report as the weeks add up.</li>
+        </ol>
+        <button className="primary" onClick={goToLogin}>Get started</button>
+      </section>
+
+      <FamilyFooter maxWidth={1040} gutter="max(4vw, 16px)" note="Privacy-friendly analytics (PostHog) to count visits. No ads." />
+    </div>
+  );
+}

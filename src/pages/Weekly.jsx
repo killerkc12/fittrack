@@ -1,24 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api } from '../api.js';
+import { useLive } from '../useLive.js';
+import { addDays, startOfWeek, todayISO } from '../lib/fit.js';
 
-function shiftWeek(iso, weeks) {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + weeks * 7);
-  return d.toISOString().slice(0, 10);
-}
+const shiftWeek = (iso, weeks) => addDays(iso, weeks * 7);
 
 const fmtSet = (s) => (s ? `${s.weightKg || 'BW'}×${s.reps}` : '–');
 
 export default function Weekly() {
-  const [start, setStart] = useState(null);
-  const [report, setReport] = useState(null);
-
-  useEffect(() => {
-    api.weekly(start ?? undefined).then((r) => {
-      setReport(r);
-      if (!start) setStart(r.start);
-    });
-  }, [start]);
+  const [start, setStart] = useState(() => startOfWeek(todayISO()));
+  const [report] = useLive(() => api.weekly(start), [start]);
 
   if (!report) return <div className="page muted">Loading…</div>;
 
@@ -26,17 +17,17 @@ export default function Weekly() {
     <div className="page">
       <h1>Weekly report</h1>
       <div className="weeknav">
-        <button onClick={() => setStart(shiftWeek(report.start, -1))}>‹</button>
+        <button aria-label="Previous week" onClick={() => setStart(shiftWeek(report.start, -1))}>‹</button>
         <span>
           {report.start} → {report.end}
         </span>
-        <button onClick={() => setStart(shiftWeek(report.start, 1))}>›</button>
+        <button aria-label="Next week" disabled={report.start >= startOfWeek(todayISO())} onClick={() => setStart(shiftWeek(report.start, 1))}>›</button>
       </div>
 
       <div className="stats">
         <div className="stat">
           <strong>{report.workoutsDone}</strong>
-          <span>workouts</span>
+          <span>{report.workoutsDone === 1 ? 'workout' : 'workouts'}</span>
         </div>
         <div className="stat">
           <strong>{report.skipped.length}</strong>
@@ -44,7 +35,7 @@ export default function Weekly() {
         </div>
         <div className="stat">
           <strong>{report.totalSets}</strong>
-          <span>sets</span>
+          <span>{report.totalSets === 1 ? 'set' : 'sets'}</span>
         </div>
         <div className="stat">
           <strong>{Math.round(report.totalVolumeKg).toLocaleString()}</strong>

@@ -1,10 +1,13 @@
-/* FitTrack service worker: offline app shell + push notifications. */
+/* FitTrack service worker: offline app shell, plus push notifications for a future morning reminder. */
 import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
 
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 
-self.addEventListener('install', () => self.skipWaiting());
+// A new version waits until the app's "Update now" asks it to take over.
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+});
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', (event) => {

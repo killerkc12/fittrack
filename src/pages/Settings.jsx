@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ssoSignOut } from '@killerkc12/shared';
+import { Check, FileUp, LogOut } from 'lucide-react';
 import { api } from '../api.js';
 import { auth } from '../firebase.js';
 import { PLAN } from '../lib/fit.js';
@@ -40,34 +41,40 @@ export default function Settings() {
       <h1>Settings</h1>
 
       <section className="card">
-        <h3>Change the next workout</h3>
-        <p className="muted">Did a different day than planned? Point the rotation at the right one.</p>
-        {PLAN.map((d) => (
-          <button key={d.id} className={`block ${next === d.order ? 'current' : ''}`} aria-current={next === d.order ? 'true' : undefined} onClick={() => jumpTo(d.order)}>
-            Day {d.order} · {d.name}{next === d.order ? ' (next)' : ''}
-          </button>
-        ))}
+        <h3>Next workout</h3>
+        <p className="muted small">Did a different day than planned? Pick the one you want next.</p>
+        <ul className="radiolist" role="radiogroup" aria-label="Next workout">
+          {PLAN.map((d) => (
+            <li key={d.id}>
+              <button role="radio" aria-checked={next === d.order} className={next === d.order ? 'on' : ''} onClick={() => jumpTo(d.order)}>
+                <span className="radio-num">{d.order}</span>
+                <span className="radio-name">{d.name}</span>
+                {next === d.order && <Check size={18} className="accent-text" />}
+              </button>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="card">
         <h3>Import your Google Sheet log</h3>
-        <p className="muted">
+        <p className="muted small">
           In the Sheet, open the <b>Log</b> tab, then File → Download → CSV. Columns: Date, Workout day ("Day 3 - Legs"),
           Exercise, Set, Weight (kg), Reps, Notes. Importing the same file again won't add anything twice.
         </p>
         <label className="block filepick">
-          {busy ? 'Importing…' : 'Choose the CSV file'}
+          <FileUp size={18} /> {busy ? 'Importing…' : 'Choose the CSV file'}
           <input type="file" accept=".csv,text/csv" onChange={importFile} disabled={busy} />
         </label>
       </section>
 
       <section className="card">
         <h3>Account</h3>
-        <p className="muted">Signed in as {auth.currentUser?.email || auth.currentUser?.displayName || 'you'}. One account for every killerkc12.in app.</p>
-        <button className="block" onClick={() => ssoSignOut(auth)}>Sign out</button>
+        <p className="muted small">Signed in as {auth.currentUser?.email || auth.currentUser?.displayName || 'you'}. One account for every killerkc12.in app.</p>
+        <button className="ghost block" onClick={() => ssoSignOut(auth)}><LogOut size={16} /> Sign out</button>
       </section>
 
-      {status && <p className="notice" role="status">{status}</p>}
+      {status && <p className="toast" role="status" onClick={() => setStatus('')}>{status}</p>}
     </div>
   );
 }

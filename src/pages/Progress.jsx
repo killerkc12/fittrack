@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useLive } from '../useLive.js';
+import { Trash2 } from 'lucide-react';
 import { todayISO, weightChange } from '../lib/fit.js';
+import { setText, shortDate } from '../lib/format.js';
 
 /** Minimal dependency-free line chart. */
 export function LineChart({ points, label }) {
   if (points.length === 0) return null;
   const W = 340;
   const H = 180;
-  const pad = 28;
+  const pad = 30;
   const ys = points.map((p) => p.y);
   const min = Math.min(...ys);
   const max = Math.max(...ys);
@@ -17,20 +19,33 @@ export function LineChart({ points, label }) {
   const y = (v) => H - pad - ((v - min) / span) * (H - 2 * pad);
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p.y)}`).join(' ');
 
+  const mid = (min + max) / 2;
+  const area = `${d} L${x(points.length - 1)},${H - pad} L${x(0)},${H - pad} Z`;
+  const fmt = (v) => String(Math.round(v * 10) / 10);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={label}>
-      <line x1={pad} y1={H - pad} x2={W - pad} y2={H - pad} className="axis" />
-      <text x={4} y={y(max) + 4} className="tick">{max}</text>
-      {max !== min && <text x={4} y={y(min) + 4} className="tick">{min}</text>}
+      <defs>
+        <linearGradient id="fill" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="var(--accent)" stopOpacity="0.35" />
+          <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {[max, mid, min].filter((v, i, a) => a.indexOf(v) === i).map((v) => (
+        <g key={v}>
+          <line x1={pad + 8} x2={W - 6} y1={y(v)} y2={y(v)} className="grid" />
+          <text x={0} y={y(v) + 4} className="tick">{fmt(v)}</text>
+        </g>
+      ))}
+      {points.length > 1 && <path d={area} fill="url(#fill)" />}
       <path d={d} className="line" />
       {points.map((p, i) => (
-        <circle key={i} cx={x(i)} cy={y(p.y)} r={4} className="dot">
+        <circle key={i} cx={x(i)} cy={y(p.y)} r={i === points.length - 1 ? 5 : 3.5} className="dot">
           <title>{`${p.label}: ${p.y}`}</title>
         </circle>
       ))}
-      <text x={pad} y={H - 8} className="tick">{points[0].label}</text>
+      <text x={x(0)} y={H - 6} className="tick" textAnchor={points.length > 1 ? 'start' : 'middle'}>{points[0].label}</text>
       {points.length > 1 && (
-        <text x={W - pad} y={H - 8} textAnchor="end" className="tick">{points.at(-1).label}</text>
+        <text x={W - 6} y={H - 6} textAnchor="end" className="tick">{points.at(-1).label}</text>
       )}
     </svg>
   );
@@ -64,13 +79,13 @@ function BodyWeight() {
 
   return (
     <>
-      <form className="card logger weightform" onSubmit={save}>
+      <form className="card weightform" onSubmit={save}>
         <label>
-          date
+          Date
           <input type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} />
         </label>
         <label>
-          kg
+          Weight (kg)
           <input aria-label="Body weight in kg" inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} placeholder="72.5" />
         </label>
         <button className="primary" disabled={!kg}>Save</button>
@@ -87,7 +102,7 @@ function BodyWeight() {
                 {change.kg === 0 ? 'No change' : `${change.kg > 0 ? '+' : ''}${change.kg} kg`} since {change.since}
               </p>
             )}
-            <LineChart label="Body weight, 7-day average" points={series.map((p) => ({ label: p.date.slice(5), y: p.avg7 }))} />
+            <LineChart label="Body weight, 7-day average" points={series.map((p) => ({ label: shortDate(p.date).slice(4), y: p.avg7 }))} />
           </section>
           <section className="card">
             <table className="table">
@@ -97,10 +112,10 @@ function BodyWeight() {
               <tbody>
                 {[...series].reverse().slice(0, 30).map((p) => (
                   <tr key={p.id}>
-                    <td>{p.date}</td>
+                    <td>{shortDate(p.date)}</td>
                     <td>{p.kg} kg</td>
                     <td>{p.avg7} kg</td>
-                    <td><button className="link" aria-label={`Delete weight on ${p.date}`} onClick={() => api.deleteWeight(p.id)}>✕</button></td>
+                    <td><button className="icon-btn small" aria-label={`Delete weight on ${p.date}`} onClick={() => api.deleteWeight(p.id)}><Trash2 size={15} /></button></td>
                   </tr>
                 ))}
               </tbody>
@@ -123,21 +138,28 @@ function Lifts() {
   if (exercises.length === 0) return <p className="muted">Log a few sets and your charts will show up here.</p>;
   return (
     <>
-      <select className="block" aria-label="Exercise" value={name} onChange={(e) => setName(e.target.value)}>
+      <select className="block select" aria-label="Exercise" value={name} onChange={(e) => setName(e.target.value)}>
         {exercises.map((e) => (
           <option key={e.name}>{e.name}</option>
         ))}
       </select>
-      <div className="segmented">
+      <div className="seg scroll">
         {Object.entries(METRICS).map(([key, v]) => (
           <button key={key} className={metric === key ? 'on' : ''} onClick={() => setMetric(key)}>
             {v.label.split(' (')[0]}
           </button>
         ))}
       </div>
+      {rows?.length > 0 && (
+        <div className="stats stats3">
+          <div className="stat"><strong>{setText(rows.at(-1).best)}</strong><span>last best</span></div>
+          <div className="stat"><strong>{Math.max(...rows.map((r) => r.e1rm))}</strong><span>top est. 1RM</span></div>
+          <div className="stat"><strong>{rows.length}</strong><span>{rows.length === 1 ? 'session' : 'sessions'}</span></div>
+        </div>
+      )}
       <section className="card">
         <h3>{m.label}</h3>
-        <LineChart label={m.label} points={(rows ?? []).map((r) => ({ label: r.date.slice(5), y: m.get(r) }))} />
+        <LineChart label={m.label} points={(rows ?? []).map((r) => ({ label: shortDate(r.date).slice(4), y: m.get(r) }))} />
       </section>
       <section className="card">
         <table className="table">
@@ -152,8 +174,8 @@ function Lifts() {
           <tbody>
             {[...(rows ?? [])].reverse().map((r) => (
               <tr key={r.date}>
-                <td>{r.date}</td>
-                <td>{r.best ? `${r.best.weightKg || 'BW'}×${r.best.reps}` : '–'}</td>
+                <td>{shortDate(r.date)}</td>
+                <td>{setText(r.best)}</td>
                 <td>{r.sets}</td>
                 <td>{Math.round(r.volumeKg)} kg</td>
               </tr>
@@ -170,7 +192,7 @@ export default function Progress() {
   return (
     <div className="page">
       <h1>Progress</h1>
-      <div className="segmented" role="tablist">
+      <div className="seg" role="tablist">
         <button role="tab" aria-selected={view === 'lifts'} className={view === 'lifts' ? 'on' : ''} onClick={() => setView('lifts')}>Lifts</button>
         <button role="tab" aria-selected={view === 'weight'} className={view === 'weight' ? 'on' : ''} onClick={() => setView('weight')}>Body weight</button>
       </div>

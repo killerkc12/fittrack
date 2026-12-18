@@ -1,5 +1,6 @@
 import { Component, useEffect, useState, useSyncExternalStore } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
+import { BookOpen, CalendarDays, Dumbbell, Settings as Cog, TrendingUp } from 'lucide-react';
 import { AppSwitcher, identifyUser, ssoSignIn } from '@killerkc12/shared';
 import { auth } from './firebase.js';
 import { connect, getData, subscribe } from './store.js';
@@ -8,7 +9,6 @@ import Landing from './Landing.jsx';
 import Today from './pages/Today.jsx';
 import History from './pages/History.jsx';
 import Progress from './pages/Progress.jsx';
-import Weekly from './pages/Weekly.jsx';
 import Library from './pages/Library.jsx';
 import Settings from './pages/Settings.jsx';
 
@@ -29,12 +29,11 @@ class PageBoundary extends Component {
 }
 
 const TABS = [
-  { id: 'today', label: 'Today', icon: '🏋️' },
-  { id: 'history', label: 'History', icon: '📅' },
-  { id: 'weekly', label: 'Week', icon: '🧾' },
-  { id: 'progress', label: 'Progress', icon: '📈' },
-  { id: 'library', label: 'Library', icon: '📚' },
-  { id: 'settings', label: 'More', icon: '⚙️' },
+  { id: 'today', label: 'Today', Icon: Dumbbell },
+  { id: 'history', label: 'History', Icon: CalendarDays },
+  { id: 'progress', label: 'Progress', Icon: TrendingUp },
+  { id: 'library', label: 'Exercises', Icon: BookOpen },
+  { id: 'settings', label: 'Settings', Icon: Cog },
 ];
 
 export function Shell() {
@@ -61,7 +60,6 @@ export function Shell() {
         <PageBoundary key={tab}>
         {tab === 'today' && <Today />}
         {tab === 'history' && <History />}
-        {tab === 'weekly' && <Weekly />}
         {tab === 'progress' && <Progress />}
         {tab === 'library' && <Library />}
         {tab === 'settings' && <Settings />}
@@ -70,7 +68,7 @@ export function Shell() {
       <nav className="tabbar" aria-label="Sections">
         {TABS.map((t) => (
           <button key={t.id} className={tab === t.id ? 'active' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => { setTab(t.id); window.scrollTo(0, 0); }}>
-            <span aria-hidden>{t.icon}</span>
+            <t.Icon size={22} strokeWidth={tab === t.id ? 2.4 : 1.8} aria-hidden />
             {t.label}
           </button>
         ))}

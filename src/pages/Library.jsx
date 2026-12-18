@@ -1,34 +1,31 @@
 import { useState } from 'react';
+import { ChevronDown, Search, Trash2 } from 'lucide-react';
 import { api } from '../api.js';
 import { useLive } from '../useLive.js';
 import { GROUPS } from '../lib/library.js';
 
 const lines = (text) => (text ? text.split('\n').filter(Boolean) : []);
-const SOURCE = { plan: 'In your plan', library: 'Swap-in', mine: 'Yours' };
+const SOURCE = { plan: 'In plan', library: 'Swap-in', mine: 'Yours' };
 
 function Entry({ e }) {
   const [open, setOpen] = useState(false);
-  const more = e.howTo || e.formCheck;
+  const more = e.howTo || e.formCheck || e.note;
   return (
-    <li className="lib-item">
-      <div className="lib-row">
-        <div>
-          <strong>{e.name}</strong>
-          <span className={`tag tag-${e.source}`}>{SOURCE[e.source]}{e.day ? ` · ${e.day}` : ''}</span>
-          {e.note && <p className="muted">{e.note}</p>}
-        </div>
-        {e.source === 'mine' && (
-          <button className="link" aria-label={`Delete ${e.name}`} onClick={() => api.deleteCustom(e.id)}>✕</button>
-        )}
-      </div>
-      {more && (
-        <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide how-to' : 'How to do it'}</button>
-      )}
+    <li className={`lib-item${open ? ' open' : ''}`}>
+      <button className="lib-row" aria-expanded={more ? open : undefined} onClick={() => more && setOpen(!open)}>
+        <span className="lib-name">{e.name}</span>
+        <span className={`tag tag-${e.source}`}>{SOURCE[e.source]}</span>
+        {more && <ChevronDown size={16} className="chev" />}
+      </button>
       {open && (
-        <>
-          {e.howTo && <ol className="steps">{lines(e.howTo).map((l) => <li key={l}>{l}</li>)}</ol>}
-          {e.formCheck && <ul className="checks">{lines(e.formCheck).map((l) => <li key={l}>{l}</li>)}</ul>}
-        </>
+        <div className="lib-body">
+          {e.note && <p className="cue">{e.note}</p>}
+          {e.howTo && <><h4>How to do it</h4><ol className="steps">{lines(e.howTo).map((l) => <li key={l}>{l}</li>)}</ol></>}
+          {e.formCheck && <><h4>Form check</h4><ul className="checks plain">{lines(e.formCheck).map((l) => <li key={l}>{l}</li>)}</ul></>}
+          {e.source === 'mine' && (
+            <button className="ghost danger-text" onClick={() => api.deleteCustom(e.id)}><Trash2 size={15} /> Delete this exercise</button>
+          )}
+        </div>
       )}
     </li>
   );
@@ -40,6 +37,7 @@ export default function Library() {
   const [q, setQ] = useState('');
   const [form, setForm] = useState({ name: '', group: 'Chest', note: '' });
   const [msg, setMsg] = useState('');
+  const [adding, setAdding] = useState(false);
   if (!lib) return <div className="page muted">Loading…</div>;
 
   const shown = lib.filter((e) => (group === 'All' || e.group === group) && e.name.toLowerCase().includes(q.trim().toLowerCase()));
@@ -58,8 +56,8 @@ export default function Library() {
 
   return (
     <div className="page">
-      <h1>Exercise library</h1>
-      <input className="block" type="search" aria-label="Search exercises" placeholder="Search exercises" value={q} onChange={(e) => setQ(e.target.value)} />
+      <h1>Exercises</h1>
+      <div className="searchbox"><Search size={18} /><input type="search" aria-label="Search exercises" placeholder="Search exercises" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <div className="chips" role="group" aria-label="Muscle group">
         {['All', ...GROUPS].map((g) => (
           <button key={g} aria-pressed={group === g} className={group === g ? 'on' : ''} onClick={() => setGroup(g)}>{g}</button>
@@ -68,12 +66,15 @@ export default function Library() {
 
       {groups.length === 0 && <p className="muted">No exercises match.</p>}
       {groups.map((g) => (
-        <section className="card" key={g}>
-          <h3>{g}</h3>
-          <ul className="lib">{shown.filter((e) => e.group === g).map((e) => <Entry key={e.name} e={e} />)}</ul>
+        <section key={g}>
+          <h2 className="section-title">{g} <span className="muted small">{shown.filter((e) => e.group === g).length}</span></h2>
+          <ul className="lib card flush">{shown.filter((e) => e.group === g).map((e) => <Entry key={e.name} e={e} />)}</ul>
         </section>
       ))}
 
+      {!adding ? (
+        <button className="ghost block dashed" onClick={() => setAdding(true)}>+ Add your own exercise</button>
+      ) : (
       <form className="card" onSubmit={add}>
         <h3>Add your own exercise</h3>
         <label className="field">Name<input value={form.name} maxLength={80} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Cable crossover" /></label>
@@ -85,7 +86,9 @@ export default function Library() {
         <label className="field">Cue (optional)<input value={form.note} maxLength={200} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="What to focus on" /></label>
         <button className="primary block" disabled={!form.name.trim()}>Add to library</button>
         {msg && <p className="notice" role="status">{msg}</p>}
+        <button type="button" className="link" onClick={() => setAdding(false)}>Close</button>
       </form>
+      )}
     </div>
   );
 }

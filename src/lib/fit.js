@@ -123,6 +123,49 @@ export function planSkip({ state, today = todayISO(), notes }) {
 export const nextSetNumber = (sets, sessionId, name) =>
   sets.filter((s) => s.sessionId === sessionId && s.exerciseName === name).length + 1;
 
+/* ---------------- This week at a glance ---------------- */
+
+/**
+ * Monday to Sunday of the week containing `today`, each with what happened that day:
+ * 'done' (a workout with sets, or a rest day taken), 'skipped', 'today' or 'none'.
+ */
+export function weekStrip(sessions, sets, today = todayISO()) {
+  const start = startOfWeek(today);
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(start, i);
+    const that = sessions.filter((s) => s.date === date);
+    const worked = that.find((s) => s.status === 'DONE' && sets.some((x) => x.sessionId === s.id));
+    const rested = that.find((s) => s.status === 'REST');
+    const skipped = that.find((s) => s.status === 'SKIPPED');
+    const pick = worked || rested || skipped;
+    return {
+      date,
+      status: worked || rested ? 'done' : skipped ? 'skipped' : date === today ? 'today' : 'none',
+      label: pick ? (rested && !worked ? 'Rest' : dayByOrder(pick.dayOrder).name) : null,
+      isToday: date === today,
+      isFuture: date > today,
+    };
+  });
+}
+
+/**
+ * What a finished (or in-progress) workout added up to: sets, volume, minutes from the first to the last
+ * set, and personal bests (heavier than any earlier session of that exercise).
+ */
+export function workoutSummary(sessionId, sets) {
+  const mine = sets.filter((s) => s.sessionId === sessionId).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  if (!mine.length) return { sets: 0, volumeKg: 0, minutes: 0, exercises: 0, personalBests: [] };
+  const date = mine[0].date;
+  const names = [...new Set(mine.map((s) => s.exerciseName))];
+  const personalBests = names.flatMap((name) => {
+    const best = bestSet(mine.filter((s) => s.exerciseName === name));
+    const before = sets.filter((s) => s.exerciseName === name && s.sessionId !== sessionId && s.date <= date).map((s) => Number(s.weightKg) || 0);
+    return best.weightKg > 0 && before.length && best.weightKg > Math.max(...before) ? [{ name, ...best }] : [];
+  });
+  const span = (mine[mine.length - 1].createdAt || 0) - (mine[0].createdAt || 0);
+  return { sets: mine.length, volumeKg: volume(mine), minutes: Math.round(span / 60000), exercises: names.length, personalBests };
+}
+
 /* ---------------- History and progress ---------------- */
 
 /** Sessions newest first, each with its sets and day. */

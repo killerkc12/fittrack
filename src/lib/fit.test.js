@@ -182,3 +182,48 @@ describe('exercise library', () => {
     expect(other).toEqual([]);
   });
 });
+
+import { weekStrip, workoutSummary } from './fit.js';
+import { clock, restSeconds, setText, shortDate, targetSets, weekRange } from './format.js';
+
+describe('this week and workout summary', () => {
+  it('shows each day of this week', () => {
+    const a = { id: 'a', date: '2026-12-14', dayOrder: 1, status: 'DONE' };
+    const b = { id: 'b', date: '2026-12-15', dayOrder: 2, status: 'SKIPPED' };
+    const c = { id: 'c', date: '2026-12-16', dayOrder: 4, status: 'REST' };
+    const d = { id: 'd', date: '2026-12-17', dayOrder: 2, status: 'DONE' }; // started, nothing logged
+    const strip = weekStrip([a, b, c, d], [{ sessionId: 'a', exerciseName: 'x', weightKg: 1, reps: 1 }], '2026-12-17');
+    expect(strip.map((x) => x.status)).toEqual(['done', 'skipped', 'done', 'today', 'none', 'none', 'none']);
+    expect(strip.map((x) => x.label).slice(0, 3)).toEqual(['Chest & Triceps', 'Back & Biceps', 'Rest']);
+    expect(strip[4].isFuture).toBe(true);
+  });
+  it('adds up a workout and spots personal bests', () => {
+    const sets = [
+      { sessionId: 'old', date: '2026-12-07', exerciseName: 'Squat', weightKg: 80, reps: 8, createdAt: 1 },
+      { sessionId: 'now', date: '2026-12-14', exerciseName: 'Squat', weightKg: 85, reps: 5, createdAt: 1_000_000 },
+      { sessionId: 'now', date: '2026-12-14', exerciseName: 'Squat', weightKg: 85, reps: 5, createdAt: 1_000_000 + 4 * 60000 },
+      { sessionId: 'now', date: '2026-12-14', exerciseName: 'Plank', weightKg: 0, reps: 60, createdAt: 1_000_000 + 30 * 60000 },
+    ];
+    expect(workoutSummary('now', sets)).toEqual({ sets: 3, volumeKg: 850, minutes: 30, exercises: 2, personalBests: [{ name: 'Squat', weightKg: 85, reps: 5 }] });
+    expect(workoutSummary('none', sets).sets).toBe(0);
+  });
+});
+
+describe('formatting', () => {
+  it('dates, sets and rest times', () => {
+    expect(shortDate('2026-12-17', new Date(2026, 11, 18))).toBe('Thu 17 Dec');
+    expect(shortDate('2025-12-17', new Date(2026, 11, 18))).toBe('Wed 17 Dec 2025');
+    expect(weekRange('2026-12-14', '2026-12-20')).toBe('14–20 Dec');
+    expect(weekRange('2026-12-28', '2027-01-03')).toBe('28 Dec – 3 Jan');
+    expect(setText({ weightKg: 62.5, reps: 8 })).toBe('62.5 × 8');
+    expect(setText({ weightKg: 0, reps: 12 })).toBe('BW × 12');
+    expect(restSeconds('2 min')).toBe(120);
+    expect(restSeconds('90 sec')).toBe(90);
+    expect(restSeconds('1–2 min')).toBe(90);
+    expect(restSeconds(null)).toBeNull();
+    expect(targetSets('4')).toBe(4);
+    expect(targetSets('3–4')).toBe(4);
+    expect(targetSets('1 × 2–3 min')).toBe(1);
+    expect(clock(65)).toBe('1:05');
+  });
+});

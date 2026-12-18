@@ -6,6 +6,7 @@ import { COLLECTIONS, getData, patch } from './store.js';
 import {
   PLAN, exerciseHistory, exerciseList, nextSetNumber, parseSheetLog, planSkip, planStart, sessionsWithSets,
   todayISO, todayView, weeklyReport, weightSeries,
+  weekStrip, workoutSummary,
 } from './lib/fit.js';
 import { buildLibrary } from './lib/library.js';
 
@@ -104,6 +105,8 @@ export const api = {
   },
   async exercises() { return exerciseList(getData().sets); },
   async history(name) { return exerciseHistory(getData().sets, name); },
+  async week() { const d = getData(); return weekStrip(d.sessions, d.sets, todayISO()); },
+  async summary(id) { return workoutSummary(id, getData().sets); },
   async weekly(start) { const d = getData(); return weeklyReport(d.sessions, d.sets, start); },
 
   /* Body weight */

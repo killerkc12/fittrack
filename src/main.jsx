@@ -23,7 +23,9 @@ async function applyUpdate() {
   reload();
 }
 
-registerSW({ onNeedRefresh() { showUpdateToast(applyUpdate); } });
+// Sits just above the tab bar, in FitTrack's orange.
+const UPDATE_TOAST = { bottom: '84px', accent: '#ff8a3d', accentText: '#1a0f05' };
+registerSW({ onNeedRefresh() { showUpdateToast(applyUpdate, UPDATE_TOAST); } });
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

@@ -11,7 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@killerkc12/shared": "https://codeload.github.com/killerkc12/killerkc12-shared/tar.gz/d1e970b28eb41666f7bda103a3f6e1dd2e63f5b6",
+    "@killerkc12/shared": "https://codeload.github.com/killerkc12/killerkc12-shared/tar.gz/6c99b9fa392a45f51fee5b8d55260926619f3237",
     "firebase": "^12.19.0",
     "lucide-react": "^0.468.0",
     "posthog-js": "^1.449.2",

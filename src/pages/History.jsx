@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Moon, Share2, SkipForward, Trophy } from 'lucide-react';
 import ShareSheet from '../ShareSheet.jsx';
+import WorkoutPhoto from '../WorkoutPhoto.jsx';
+import { usePhoto } from '../lib/photos.js';
 import { workoutSummary } from '../lib/fit.js';
 import { api } from '../api.js';
 import { useLive } from '../useLive.js';
@@ -20,6 +22,7 @@ function groupByExercise(sets) {
 function SessionCard({ s, allSets }) {
   const [open, setOpen] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const photo = usePhoto(s.status === 'DONE' ? s.id : null);
   const groups = groupByExercise(s.sets ?? []);
   const vol = (s.sets ?? []).reduce((n, x) => n + (Number(x.weightKg) || 0) * x.reps, 0);
   if (s.status !== 'DONE') {
@@ -36,15 +39,20 @@ function SessionCard({ s, allSets }) {
   return (
     <li className="hist">
       <button className="hist-row" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="hist-date"><strong>{shortDate(s.date).split(' ')[1]}</strong><span>{shortDate(s.date).split(' ')[0]}</span></span>
+        {photo ? (
+          <img className="hist-thumb" src={photo.url} alt="" />
+        ) : (
+          <span className="hist-date"><strong>{shortDate(s.date).split(' ')[1]}</strong><span>{shortDate(s.date).split(' ')[0]}</span></span>
+        )}
         <div className="hist-main">
           <span className="hist-title">{s.day?.name}</span>
-          <span className="hist-sub">{plural(groups.length, 'exercise')} · {plural(s.sets?.length ?? 0, 'set')} · {total(vol)} kg</span>
+          <span className="hist-sub">{photo ? `${shortDate(s.date)} · ` : ''}{plural(groups.length, 'exercise')} · {plural(s.sets?.length ?? 0, 'set')} · {total(vol)} kg</span>
         </div>
         <ChevronRight size={18} className={`chev${open ? ' turned' : ''}`} />
       </button>
       {open && (
         <ul className="hist-detail">
+          <li className="hist-photo"><WorkoutPhoto sessionId={s.id} date={s.date} hint={false} /></li>
           {groups.length === 0 && <li className="muted">Nothing logged.</li>}
           {groups.map(([name, sets]) => (
             <li key={name}><span>{name}</span><span className="muted">{sets.map(setText).join(', ')}</span></li>
@@ -55,7 +63,7 @@ function SessionCard({ s, allSets }) {
         </ul>
       )}
       {sharing && (
-        <ShareSheet onClose={() => setSharing(false)}
+        <ShareSheet onClose={() => setSharing(false)} sessionId={s.id}
           workout={{ dayName: s.day?.name || 'Workout', date: s.date, sets: s.sets, summary: workoutSummary(s.id, allSets) }} />
       )}
     </li>

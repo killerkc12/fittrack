@@ -52,8 +52,45 @@ function fit(ctx, text, max) {
   return `${t.trimEnd()}…`;
 }
 
-/** Draws the card; returns the canvas. */
-export function drawCard({ dayName, date, summary, sets }) {
+/** Draws `img` to fill the box, cropped from the middle (a bit above it for faces). */
+function cover(ctx, img, x, y, w, h) {
+  const scale = Math.max(w / img.width, h / img.height);
+  const sw = w / scale;
+  const sh = h / scale;
+  const sx = (img.width - sw) / 2;
+  const sy = Math.max(0, (img.height - sh) * 0.35);
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+}
+
+function brand(ctx, pad, y, date, onPhoto) {
+  roundRect(ctx, pad, y - 32, 64, 64, 18);
+  ctx.fillStyle = C.accent;
+  ctx.fill();
+  ctx.fillStyle = C.ink;
+  ctx.font = `800 28px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('KS', pad + 32, y + 1);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = C.text;
+  ctx.font = `700 34px ${FONT}`;
+  if (onPhoto) { ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 16; }
+  ctx.fillText('Kasrat', pad + 84, y + 1);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = onPhoto ? C.text : C.muted;
+  ctx.font = `500 30px ${FONT}`;
+  ctx.fillText(longDate(date), W - pad, y + 1);
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+}
+
+/**
+ * Draws the card; returns the canvas. With `photo` (an image or ImageBitmap) the top of the card
+ * is the photo with the workout name over it, and the rest is packed tighter below.
+ */
+export function drawCard({ dayName, date, summary, sets }, photo = null) {
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -69,33 +106,58 @@ export function drawCard({ dayName, date, summary, sets }) {
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 
-  // Brand.
-  roundRect(ctx, pad, 84, 64, 64, 18);
-  ctx.fillStyle = C.accent;
-  ctx.fill();
-  ctx.fillStyle = C.ink;
-  ctx.font = `800 28px ${FONT}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('KS', pad + 32, 117);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = C.text;
-  ctx.font = `700 34px ${FONT}`;
-  ctx.fillText('Kasrat', pad + 84, 117);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = C.muted;
-  ctx.font = `500 30px ${FONT}`;
-  ctx.fillText(longDate(date), W - pad, 117);
-
-  // Title.
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = C.accent;
-  ctx.font = `700 30px ${FONT}`;
-  ctx.fillText('WORKOUT DONE', pad, 240);
-  ctx.fillStyle = C.text;
-  ctx.font = `800 84px ${FONT}`;
-  ctx.fillText(fit(ctx, dayName, W - pad * 2), pad, 330);
+  let statsTop;
+  let statsH;
+  if (photo) {
+    const ph = 700;
+    cover(ctx, photo, 0, 0, W, ph);
+    // Darken the top for the brand and the bottom for the title, fading into the card.
+    const top = ctx.createLinearGradient(0, 0, 0, 220);
+    top.addColorStop(0, 'rgba(11,15,22,0.6)');
+    top.addColorStop(1, 'rgba(11,15,22,0)');
+    ctx.fillStyle = top;
+    ctx.fillRect(0, 0, W, 220);
+    const fade = ctx.createLinearGradient(0, ph - 340, 0, ph);
+    fade.addColorStop(0, 'rgba(11,15,22,0)');
+    fade.addColorStop(0.65, 'rgba(11,15,22,0.78)');
+    fade.addColorStop(1, C.bg);
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, ph - 340, W, 340);
+    brand(ctx, pad, 100, date, true);
+    ctx.fillStyle = C.accent;
+    ctx.font = `700 28px ${FONT}`;
+    ctx.fillText('WORKOUT DONE', pad, ph - 178);
+    ctx.fillStyle = C.text;
+    ctx.font = `800 76px ${FONT}`;
+    ctx.fillText(fit(ctx, dayName, W - pad * 2), pad, ph - 96);
+    // Stats as one line: big numbers, small labels.
+    let x = pad;
+    const parts = [[String(summary.sets), 'sets'], [total(summary.volumeKg), 'kg lifted']];
+    if (summary.minutes) parts.push([String(summary.minutes), 'min']);
+    parts.forEach(([v, label], i) => {
+      if (i > 0) { ctx.fillStyle = C.line; ctx.fillRect(x + 4, ph - 62, 3, 40); x += 34; }
+      ctx.fillStyle = C.text;
+      ctx.font = `800 48px ${FONT}`;
+      ctx.fillText(v, x, ph - 24);
+      x += ctx.measureText(v).width + 12;
+      ctx.fillStyle = C.muted;
+      ctx.font = `500 28px ${FONT}`;
+      ctx.fillText(label, x, ph - 24);
+      x += ctx.measureText(label).width + 22;
+    });
+    statsTop = ph;
+    statsH = -10;
+  } else {
+    brand(ctx, pad, 116, date, false);
+    ctx.fillStyle = C.accent;
+    ctx.font = `700 30px ${FONT}`;
+    ctx.fillText('WORKOUT DONE', pad, 240);
+    ctx.fillStyle = C.text;
+    ctx.font = `800 84px ${FONT}`;
+    ctx.fillText(fit(ctx, dayName, W - pad * 2), pad, 330);
+    statsTop = 380;
+    statsH = 150;
+  }
 
   // Stats.
   const stats = [
@@ -105,34 +167,35 @@ export function drawCard({ dayName, date, summary, sets }) {
   ];
   const gap = 24;
   const sw = (W - pad * 2 - gap * 2) / 3;
-  stats.forEach(([v, label], i) => {
+  if (!photo) stats.forEach(([v, label], i) => {
     const x = pad + i * (sw + gap);
-    roundRect(ctx, x, 380, sw, 150, 28);
+    roundRect(ctx, x, statsTop, sw, statsH, 28);
     ctx.fillStyle = C.card;
     ctx.fill();
     ctx.fillStyle = C.text;
-    ctx.font = `800 66px ${FONT}`;
-    ctx.fillText(fit(ctx, v, sw - 56), x + 30, 460);
+    ctx.font = `800 ${photo ? 58 : 66}px ${FONT}`;
+    ctx.fillText(fit(ctx, v, sw - 56), x + 30, statsTop + (photo ? 68 : 80));
     ctx.fillStyle = C.muted;
-    ctx.font = `500 28px ${FONT}`;
-    ctx.fillText(label, x + 30, 504);
+    ctx.font = `500 ${photo ? 26 : 28}px ${FONT}`;
+    ctx.fillText(label, x + 30, statsTop + (photo ? 106 : 124));
   });
 
   // Personal bests.
-  let y = 566;
-  for (const p of summary.personalBests.slice(0, 2)) {
-    roundRect(ctx, pad, y, W - pad * 2, 70, 22);
+  let y = statsTop + statsH + 36;
+  const pbH = photo ? 62 : 70;
+  for (const p of summary.personalBests.slice(0, photo ? 1 : 2)) {
+    roundRect(ctx, pad, y, W - pad * 2, pbH, 22);
     ctx.fillStyle = 'rgba(255,138,61,0.14)';
     ctx.fill();
     ctx.fillStyle = C.accent;
-    ctx.font = `700 30px ${FONT}`;
-    ctx.fillText(fit(ctx, `🏆  New best: ${p.name} · ${setText(p)}`, W - pad * 2 - 56), pad + 28, y + 46);
-    y += 84;
+    ctx.font = `700 ${photo ? 28 : 30}px ${FONT}`;
+    ctx.fillText(fit(ctx, `🏆  New best: ${p.name} · ${setText(p)}`, W - pad * 2 - 56), pad + 28, y + pbH / 2 + 11);
+    y += pbH + 14;
   }
 
   // Exercises: name on the left, one pill per set on the right.
   const groups = groupSets(sets);
-  y += 30;
+  y += photo ? 24 : 30;
   ctx.fillStyle = C.muted;
   ctx.font = `700 24px ${FONT}`;
   ctx.fillText('EXERCISES', pad, y);
@@ -142,7 +205,7 @@ export function drawCard({ dayName, date, summary, sets }) {
   ctx.textAlign = 'left';
   y += 22;
   const bottom = H - 140;
-  const rowH = 74;
+  const rowH = photo ? 64 : 74;
   const room = Math.max(1, Math.floor((bottom - y) / rowH));
   const shown = groups.length > room ? groups.slice(0, room - 1) : groups;
   const inner = W - pad * 2;

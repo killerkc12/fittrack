@@ -346,3 +346,19 @@ select.select { appearance: none; background-image: linear-gradient(45deg, trans
 .share-text pre { white-space: pre-wrap; font: inherit; color: var(--text); background: var(--card-2); padding: 0.8rem; border-radius: 12px; user-select: text; }
 .share-msg { display: flex; align-items: center; gap: 0.4rem; color: var(--ok); font-size: 0.9rem; margin: 0.8rem 0 0; }
 .hist-share { margin: 0.4rem 0 0.2rem; }
+
+/* Workout photo (kept on this phone). */
+.wphoto { margin: 0.9rem 0 0.8rem; text-align: left; }
+.wphoto img { display: block; width: 100%; max-height: 360px; object-fit: cover; border-radius: 16px; background: var(--card-2); }
+.wphoto-actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+.wphoto-actions .chip { font-size: 0.85rem; padding: 0.4rem 0.8rem; min-height: 36px; border-radius: 999px; background: var(--card-2); display: inline-flex; align-items: center; gap: 0.35rem; }
+.wphoto-actions .chip:last-child { margin-left: auto; color: var(--muted); }
+.wphoto-add { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.wphoto-add button { border: 1px dashed var(--line); background: var(--card-2); min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; border-radius: 14px; }
+.wphoto.empty p { margin: 0.5rem 0 0; text-align: center; }
+.wphoto-err { color: var(--danger, #ff6b6b); font-size: 0.85rem; margin: 0.4rem 0 0; }
+.hist-thumb { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
+.hist-detail li.hist-photo { border-top: 0; padding-top: 0; }
+.hist-photo .wphoto { margin: 0 0 0.2rem; }
+.share-toggle { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.8rem; font-size: 0.95rem; cursor: pointer; }
+.share-toggle input { width: 20px; height: 20px; accent-color: var(--accent); }

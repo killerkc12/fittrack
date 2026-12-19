@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Download, Share2, X } from 'lucide-react';
+import { Camera, Check, Copy, Download, Share2, X } from 'lucide-react';
 import { cardBlob, cardFileName, drawCard, shareText } from './lib/shareCard.js';
+import { usePhoto } from './lib/photos.js';
+import WorkoutPhoto from './WorkoutPhoto.jsx';
 
 /**
  * Share one workout: a picture made for social media and a text version. Uses the phone's share
  * sheet (Instagram, WhatsApp, X…) where it can take a picture; otherwise download and copy.
  */
-export default function ShareSheet({ workout, onClose }) {
+export default function ShareSheet({ workout, sessionId, onClose }) {
+  const photo = usePhoto(sessionId);
+  const [withPhoto, setWithPhoto] = useState(true);
+  const [adding, setAdding] = useState(false);
   const [url, setUrl] = useState(null);
   const [file, setFile] = useState(null);
   const [msg, setMsg] = useState('');
@@ -18,7 +23,10 @@ export default function ShareSheet({ workout, onClose }) {
     (async () => {
       try {
         await document.fonts?.ready;
-        const blob = await cardBlob(drawCard(workout));
+        let img = null;
+        if (photo && withPhoto) { try { img = await createImageBitmap(photo.blob); } catch { img = null; } }
+        const blob = await cardBlob(drawCard(workout, img));
+        img?.close?.();
         if (cancelled) return;
         objectUrl = URL.createObjectURL(blob);
         setUrl(objectUrl);
@@ -28,7 +36,7 @@ export default function ShareSheet({ workout, onClose }) {
       }
     })();
     return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [workout]);
+  }, [workout, photo, withPhoto]);
 
   const canShareFile = !!file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
   const canShareText = typeof navigator.share === 'function';
@@ -66,6 +74,17 @@ export default function ShareSheet({ workout, onClose }) {
         <div className="share-preview">
           {url ? <img src={url} alt={`${workout.dayName} workout summary`} /> : <span className="muted small">Making your picture…</span>}
         </div>
+
+        {sessionId && (photo ? (
+          <label className="share-toggle">
+            <input type="checkbox" checked={withPhoto} onChange={(e) => setWithPhoto(e.target.checked)} />
+            <span>Include my photo</span>
+          </label>
+        ) : adding ? (
+          <WorkoutPhoto sessionId={sessionId} date={workout.date} hint={false} />
+        ) : (
+          <button className="ghost block" onClick={() => setAdding(true)}><Camera size={17} /> Add a photo</button>
+        ))}
 
         {canShareFile && (
           <button className="primary block big" onClick={() => share(true)}><Share2 size={18} /> Share picture</button>

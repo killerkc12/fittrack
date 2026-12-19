@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, CirclePlay, Info, Minus, Moon, Plus, Share2, SkipForward, Timer, Trash2, Trophy, WifiOff, X } from 'lucide-react';
 import ShareSheet from '../ShareSheet.jsx';
+import WorkoutPhoto from '../WorkoutPhoto.jsx';
 import { api } from '../api.js';
 import { useLive } from '../useLive.js';
 import { GROUPS } from '../lib/library.js';
@@ -233,7 +234,7 @@ function RestTimer({ rest, onChange }) {
   );
 }
 
-function Summary({ summary, onClose, workout }) {
+function Summary({ summary, onClose, workout, sessionId }) {
   const [sharing, setSharing] = useState(false);
   return (
     <section className="card summary">
@@ -249,9 +250,10 @@ function Summary({ summary, onClose, workout }) {
           {summary.personalBests.map((p) => <li key={p.name}><Trophy size={14} /> New best on <strong>{p.name}</strong>: {setText(p)}</li>)}
         </ul>
       )}
+      <WorkoutPhoto sessionId={sessionId} date={workout.date} />
       <button className="primary block big" onClick={() => setSharing(true)}><Share2 size={18} /> Share workout</button>
       <button className="ghost block" onClick={onClose}>Keep logging</button>
-      {sharing && <ShareSheet workout={workout} onClose={() => setSharing(false)} />}
+      {sharing && <ShareSheet workout={workout} sessionId={sessionId} onClose={() => setSharing(false)} />}
     </section>
   );
 }
@@ -384,7 +386,7 @@ export default function Today() {
       )}
 
       {isFinished && both.summary && (
-        <Summary summary={both.summary} onClose={reopen}
+        <Summary summary={both.summary} onClose={reopen} sessionId={activeSessionId}
           workout={{ dayName: day.name, date: both.session?.date || data.date, summary: both.summary, sets }} />
       )}
 

@@ -14,9 +14,9 @@ export default defineConfig({
       devOptions: { enabled: true, type: 'module' },
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'FitTrack',
-        short_name: 'FitTrack',
-        description: 'Daily workout rotation, set logging and progress.',
+        name: 'Kasrat: gym log & workout summary',
+        short_name: 'Kasrat',
+        description: 'Gym log and workout summary: daily workout rotation, set logging, progress and shareable summaries.',
         theme_color: '#0b1222',
         background_color: '#0f172a',
         display: 'standalone',

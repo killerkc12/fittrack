@@ -2,7 +2,7 @@
   "name": "fittrack",
   "private": true,
   "version": "0.2.0",
-  "description": "FitTrack: a personal gym tracker PWA. Daily workout rotation, set logging, progress, weekly reports, body weight and an exercise library. Part of killerkc12.in.",
+  "description": "Kasrat: a personal gym tracker PWA. Daily workout rotation, set logging, progress, weekly reports, body weight and an exercise library. Part of killerkc12.in.",
   "type": "module",
   "scripts": {
     "dev": "vite",

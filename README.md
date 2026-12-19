@@ -1,7 +1,9 @@
-# FitTrack
+# Kasrat: gym log & workout summary
+
+*Kasrat* is Hindi for "exercise". The app was called FitTrack until December 2026 (renamed because FitTrack is another company's trademark); the repo, the `fittrack` app id and the `fit*` Firestore collections keep the old name, and fittrack.killerkc12.in redirects to kasrat.killerkc12.in.
 
 A personal gym tracker you install on your phone as a PWA. Part of the killerkc12.in family: live at
-**https://fittrack.killerkc12.in**, signed in with the shared killerkc12.in account.
+**https://kasrat.killerkc12.in**, signed in with the shared killerkc12.in account.
 
 - **Today**: shows the next workout in your rotation, asks *"Working out today?"*, and lets you log each set in a tap.
   Weight and reps are pre-filled from last time. You can add any exercise from the library to today's workout.
@@ -47,7 +49,7 @@ npm run build
 Each user's plan is stored in their `fitState` document (field `plan`) and edited in the app
 (**Settings → Edit your plan**) or by asking Claude. The app and the Claude connector both read that same copy,
 so there's nothing to keep in sync. `src/plan.js` is only the starting plan, saved to a new user's account the
-first time they open FitTrack (and used again by **Reset to the starting plan**). Logged sets keep the exercise
+first time they open Kasrat (and used again by **Reset to the starting plan**). Logged sets keep the exercise
 name, so renaming or removing an exercise doesn't lose history.
 
 The Claude connector has its own copy of the workout logic (`src/lib/fit.js`, plus `src/plan.js` as the starting
@@ -57,9 +59,9 @@ plan). Only after changing those files, run `scripts/sync-fittrack.sh ../fittrac
 
 Claude can read and log your workouts through an MCP server on auth.killerkc12.in:
 `https://auth.killerkc12.in/mcp/fittrack`. In Claude: **Settings → Connectors → Add custom connector**,
-paste that URL, then **Connect** and approve the FitTrack consent screen. Then say things like
+paste that URL, then **Connect** and approve the Kasrat consent screen. Then say things like
 "what's today's workout?" or "bench 40 kg × 10, 10, 8" and Claude logs the sets; they appear here at once.
-Its tokens only work for FitTrack, not FinTrack. See that repo's README for the tools and details.
+Its tokens only work for Kasrat, not FinTrack. See that repo's README for the tools and details.
 
 ## Not yet
 

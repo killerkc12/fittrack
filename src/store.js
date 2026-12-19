@@ -1,4 +1,4 @@
-// A live copy of the signed-in user's FitTrack data. Firestore listeners keep it current (including
+// A live copy of the signed-in user's Kasrat data. Firestore listeners keep it current (including
 // writes made offline, which show at once and sync later); pages read it through api.js.
 import { collection, doc, onSnapshot, query, setDoc, where } from 'firebase/firestore';
 import { db } from './firebase.js';
@@ -55,7 +55,7 @@ export function connect(uid) {
         emit();
       }, (err) => {
         // A collection the database rules don't allow yet (rules not published) shouldn't block the app.
-        console.error(`FitTrack: ${COLLECTIONS[key]}`, err);
+        console.error(`Kasrat: ${COLLECTIONS[key]}`, err);
         loaded.add(key);
         data = { ...data, error: err.code === 'permission-denied' ? 'permission' : err.message };
         if (loaded.size === keys.length && !data.ready) { data = { ...data, ready: true }; resolve(); }
@@ -66,11 +66,11 @@ export function connect(uid) {
 }
 
 /**
- * The first time someone opens FitTrack, save the starting plan to their account, so the app and
+ * The first time someone opens Kasrat, save the starting plan to their account, so the app and
  * the Claude connector both read the same copy from then on (and it can be edited).
  */
 function seedPlan(uid) {
   if (data.planSaved || data.error) return;
   setDoc(doc(db, COLLECTIONS.state, uid), { userId: uid, plan: storablePlan(DEFAULT_PLAN) }, { merge: true })
-    .catch((err) => console.error('FitTrack: saving the starting plan failed', err));
+    .catch((err) => console.error('Kasrat: saving the starting plan failed', err));
 }

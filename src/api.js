@@ -20,7 +20,7 @@ const newId = (col) => doc(collection(db, col)).id;
 // Don't wait for the server (that never happens offline); report failures instead.
 const failures = new Set();
 export const onWriteError = (fn) => { failures.add(fn); return () => failures.delete(fn); };
-const send = (p) => { p.catch((err) => { console.error('FitTrack write failed', err); failures.forEach((fn) => fn(err)); }); };
+const send = (p) => { p.catch((err) => { console.error('Kasrat write failed', err); failures.forEach((fn) => fn(err)); }); };
 
 const upsert = (key, row) => patch({ [key]: [...getData()[key].filter((x) => x.id !== row.id), row] });
 const removeLocal = (key, id) => patch({ [key]: getData()[key].filter((x) => x.id !== id) });

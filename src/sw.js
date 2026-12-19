@@ -1,4 +1,4 @@
-/* FitTrack service worker: offline app shell, plus push notifications for a future morning reminder. */
+/* Kasrat service worker: offline app shell, plus push notifications for a future morning reminder. */
 import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
 
 cleanupOutdatedCaches();
@@ -11,7 +11,7 @@ self.addEventListener('message', (event) => {
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', (event) => {
-  let data = { title: 'FitTrack', body: 'Time to check today’s workout.', url: '/' };
+  let data = { title: 'Kasrat', body: 'Time to check today’s workout.', url: '/' };
   try {
     data = { ...data, ...event.data.json() };
   } catch {

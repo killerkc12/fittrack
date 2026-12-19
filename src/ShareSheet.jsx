@@ -72,7 +72,7 @@ export default function ShareSheet({ workout, onClose }) {
         )}
         <div className="row2 share-row">
           {url && (
-            <a className="btnlike" href={url} download={file?.name || 'fittrack-workout.png'} onClick={() => setMsg('Picture saved. Add it to a post or story.')}>
+            <a className="btnlike" href={url} download={file?.name || 'kasrat-workout.png'} onClick={() => setMsg('Picture saved. Add it to a post or story.')}>
               <Download size={17} /> Download
             </a>
           )}

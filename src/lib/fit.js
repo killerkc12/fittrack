@@ -1,4 +1,4 @@
-// FitTrack's workout logic as plain functions over the user's data, so it can run in the app
+// Kasrat's workout logic as plain functions over the user's data, so it can run in the app
 // (with Firestore) and be unit-tested. Shapes:
 //   Session  { id, date: 'YYYY-MM-DD', dayOrder, status: 'DONE'|'SKIPPED'|'REST', notes?, extras?: string[], createdAt }
 //   SetLog   { id, sessionId, date, exerciseName, plannedExerciseId?, setNumber, weightKg, reps, notes?, createdAt }

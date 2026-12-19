@@ -19,9 +19,9 @@ describe('share card', () => {
     expect(t).toContain('5 sets · 1,515 kg lifted · 40 min');
     expect(t).toContain('🏆 New best: Bench 30 × 15');
     expect(t).toContain('• Fly: 10 × 15, 20 × 12');
-    expect(t).toContain('fittrack.killerkc12.in');
+    expect(t).toContain('kasrat.killerkc12.in');
   });
   it('names the file', () => {
-    expect(cardFileName('2026-12-19', 'Chest & Triceps')).toBe('fittrack-2026-12-19-chest-triceps.png');
+    expect(cardFileName('2026-12-19', 'Chest & Triceps')).toBe('kasrat-2026-12-19-chest-triceps.png');
   });
 });

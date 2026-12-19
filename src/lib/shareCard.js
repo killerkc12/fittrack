@@ -30,7 +30,7 @@ export function shareText({ dayName, date, summary, sets }) {
   for (const p of summary.personalBests) lines.push(`🏆 New best: ${p.name} ${setText(p)}`);
   lines.push('');
   for (const g of groupSets(sets)) lines.push(`• ${g.name}: ${setsLine(g.sets)}`);
-  lines.push('', 'Tracked with FitTrack · fittrack.killerkc12.in');
+  lines.push('', 'Tracked with Kasrat · kasrat.killerkc12.in');
   return lines.join('\n');
 }
 
@@ -77,11 +77,11 @@ export function drawCard({ dayName, date, summary, sets }) {
   ctx.font = `800 28px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('FK', pad + 32, 117);
+  ctx.fillText('KS', pad + 32, 117);
   ctx.textAlign = 'left';
   ctx.fillStyle = C.text;
   ctx.font = `700 34px ${FONT}`;
-  ctx.fillText('FitTrack', pad + 84, 117);
+  ctx.fillText('Kasrat', pad + 84, 117);
   ctx.textAlign = 'right';
   ctx.fillStyle = C.muted;
   ctx.font = `500 30px ${FONT}`;
@@ -185,15 +185,15 @@ export function drawCard({ dayName, date, summary, sets }) {
   ctx.fillRect(pad, H - 120, W - pad * 2, 2);
   ctx.fillStyle = C.muted;
   ctx.font = `500 28px ${FONT}`;
-  ctx.fillText('Tracked with FitTrack', pad, H - 66);
+  ctx.fillText('Tracked with Kasrat', pad, H - 66);
   ctx.textAlign = 'right';
   ctx.fillStyle = C.accent;
   ctx.font = `600 28px ${FONT}`;
-  ctx.fillText('fittrack.killerkc12.in', W - pad, H - 66);
+  ctx.fillText('kasrat.killerkc12.in', W - pad, H - 66);
   return canvas;
 }
 
 export const cardBlob = (canvas) => new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not make the picture'))), 'image/png'));
 
-/** File name like "fittrack-2026-12-19-chest-triceps.png". */
-export const cardFileName = (date, dayName) => `fittrack-${date}-${String(dayName).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.png`;
+/** File name like "kasrat-2026-12-19-chest-triceps.png". */
+export const cardFileName = (date, dayName) => `kasrat-${date}-${String(dayName).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.png`;

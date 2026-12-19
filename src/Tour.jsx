@@ -71,7 +71,7 @@ export default function Tour({ onDone }) {
   }, [onDone]);
 
   return (
-    <div className="tour" role="dialog" aria-modal="true" aria-label="Welcome to FitTrack"
+    <div className="tour" role="dialog" aria-modal="true" aria-label="Welcome to Kasrat"
       onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
       onTouchEnd={(e) => {
         if (touch.current === null) return;

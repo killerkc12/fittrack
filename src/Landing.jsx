@@ -22,16 +22,16 @@ export default function Landing() {
     <div className="landing">
       <FamilyBar current="fittrack" maxWidth={1040} gutter="max(4vw, 16px)" />
       <nav className="landing-nav">
-        <span className="brand"><span className="mark" aria-hidden>FK</span>FitTrack</span>
+        <span className="brand"><span className="mark" aria-hidden>KS</span>Kasrat</span>
         <button onClick={goToLogin}>Sign in</button>
       </nav>
 
       <header className="hero">
         <div>
-          <p className="eyebrow">Free · Works offline · Install on your phone</p>
+          <p className="eyebrow">Gym log &amp; workout summary · Free · Works offline</p>
           <h1>Your gym split, set by set, in your pocket</h1>
           <p className="lead">
-            FitTrack tells you today's workout, remembers what you lifted last time, and shows whether you're getting
+            Kasrat tells you today's workout, remembers what you lifted last time, and shows whether you're getting
             stronger. No spreadsheets at the gym.
           </p>
           <button className="primary" onClick={goToLogin}>Start tracking, free →</button>

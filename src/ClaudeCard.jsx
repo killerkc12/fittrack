@@ -43,7 +43,7 @@ export default function ClaudeCard() {
   }, [load]);
 
   async function disconnect() {
-    if (!window.confirm('Disconnect Claude from FitTrack? Claude will no longer see or log your workouts until you connect again.')) return;
+    if (!window.confirm('Disconnect Claude from Kasrat? Claude will no longer see or log your workouts until you connect again.')) return;
     setBusy(true);
     try {
       const r = await fetch(`${AUTH}/api/connections`, {
@@ -84,14 +84,14 @@ export default function ClaudeCard() {
           </p>
           <ol className="steps">
             <li><span>In Claude, open <b>Settings → Connectors</b>.</span></li>
-            <li><span>Choose <b>Add custom connector</b>, name it <b>FitTrack</b> and paste this URL:</span></li>
+            <li><span>Choose <b>Add custom connector</b>, name it <b>Kasrat</b> and paste this URL:</span></li>
           </ol>
           <CopyUrl />
           <ol className="steps" style={{ counterReset: 's 2' }}>
             <li><span>Tap <b>Connect</b>, sign in with your killerkc12 account and tap <b>Allow</b>.</span></li>
             <li><span>In a new chat, try "What's today's workout?"</span></li>
           </ol>
-          <p className="muted small">Claude only gets FitTrack, not your other apps. You can disconnect here any time.</p>
+          <p className="muted small">Claude only gets Kasrat, not your other apps. You can disconnect here any time.</p>
         </>
       )}
     </section>

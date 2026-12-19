@@ -17,7 +17,7 @@ import Settings from './pages/Settings.jsx';
 class PageBoundary extends Component {
   constructor(props) { super(props); this.state = { error: null }; }
   static getDerivedStateFromError(error) { return { error }; }
-  componentDidCatch(error) { console.error('FitTrack page error', error); }
+  componentDidCatch(error) { console.error('Kasrat page error', error); }
   render() {
     if (!this.state.error) return this.props.children;
     return (
@@ -50,7 +50,7 @@ export function Shell() {
     return () => { window.removeEventListener('fittrack:nav', nav); window.removeEventListener('fittrack:tour', tour); };
   }, []);
   useEffect(() => onWriteError((err) => setWriteError(err.code === 'permission-denied'
-    ? "Couldn't save: the database doesn't allow FitTrack's data yet (its security rules need publishing)."
+    ? "Couldn't save: the database doesn't allow Kasrat's data yet (its security rules need publishing)."
     : `Couldn't save: ${err.message}`)), []);
 
   if (!data.ready) return <div className="page muted">Loading your workouts…</div>;
@@ -61,12 +61,12 @@ export function Shell() {
   return (
     <div className="app">
       <header className="topbar">
-        <span className="brand"><span className="mark" aria-hidden>FK</span>FitTrack</span>
+        <span className="brand"><span className="mark" aria-hidden>KS</span>Kasrat</span>
         <AppSwitcher current="fittrack" />
       </header>
       {(data.error === 'permission' || writeError) && (
         <p className="notice banner" role="alert">
-          {writeError || "FitTrack can't read your data yet: the database's security rules need publishing in the Firebase console."}
+          {writeError || "Kasrat can't read your data yet: the database's security rules need publishing in the Firebase console."}
         </p>
       )}
       <main className="content">

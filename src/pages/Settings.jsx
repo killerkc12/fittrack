@@ -86,7 +86,7 @@ export default function Settings() {
 
       <section className="card">
         <h3>Help</h3>
-        <p className="muted small">A quick look at how FitTrack works, and how to connect Claude.</p>
+        <p className="muted small">A quick look at how Kasrat works, and how to connect Claude.</p>
         <button className="ghost block" onClick={openTour}><Compass size={18} /> Replay the tour</button>
       </section>
 

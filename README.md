@@ -44,10 +44,14 @@ npm run build
 
 ## Change the plan
 
-Edit `src/plan.js`. Logged sets keep the exercise name, so renaming or removing an exercise doesn't lose history.
+Each user's plan is stored in their `fitState` document (field `plan`) and edited in the app
+(**Settings → Edit your plan**) or by asking Claude. The app and the Claude connector both read that same copy,
+so there's nothing to keep in sync. `src/plan.js` is only the starting plan, saved to a new user's account the
+first time they open FitTrack (and used again by **Reset to the starting plan**). Logged sets keep the exercise
+name, so renaming or removing an exercise doesn't lose history.
 
-The Claude connector (below) has its own copy of `src/plan.js` and `src/lib/fit.js`. After changing either,
-run `scripts/sync-fittrack.sh ../fittrack` in the auth.killerkc12.in repo and redeploy it.
+The Claude connector has its own copy of the workout logic (`src/lib/fit.js`, plus `src/plan.js` as the starting
+plan). Only after changing those files, run `scripts/sync-fittrack.sh ../fittrack` in the auth.killerkc12.in repo.
 
 ## Claude connector
 

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { ssoSignOut } from '@killerkc12/shared';
-import { Check, FileUp, LogOut } from 'lucide-react';
+import { Check, ChevronRight, FileUp, ListChecks, LogOut } from 'lucide-react';
 import { api } from '../api.js';
 import { auth } from '../firebase.js';
-import { PLAN } from '../lib/fit.js';
+import PlanEditor from './PlanEditor.jsx';
 import { useLive } from '../useLive.js';
 import { getData } from '../store.js';
 
@@ -11,6 +11,8 @@ export default function Settings() {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [next] = useLive(() => getData().state.nextDayOrder);
+  const [plan] = useLive(() => getData().plan);
+  const [editingPlan, setEditingPlan] = useState(false);
 
   async function jumpTo(order) {
     await api.setNext(order);
@@ -36,15 +38,25 @@ export default function Settings() {
     }
   }
 
+  if (editingPlan) return <PlanEditor onClose={() => { setEditingPlan(false); window.scrollTo(0, 0); }} />;
+
   return (
     <div className="page">
       <h1>Settings</h1>
 
       <section className="card">
+        <h3>Workout plan</h3>
+        <p className="muted small">Change the exercises, sets and reps for each day. Claude uses the same plan.</p>
+        <button className="ghost block" onClick={() => { setEditingPlan(true); window.scrollTo(0, 0); }}>
+          <ListChecks size={18} /> Edit your plan <ChevronRight size={16} />
+        </button>
+      </section>
+
+      <section className="card">
         <h3>Next workout</h3>
         <p className="muted small">Did a different day than planned? Pick the one you want next.</p>
         <ul className="radiolist" role="radiogroup" aria-label="Next workout">
-          {PLAN.map((d) => (
+          {(plan || []).map((d) => (
             <li key={d.id}>
               <button role="radio" aria-checked={next === d.order} className={next === d.order ? 'on' : ''} onClick={() => jumpTo(d.order)}>
                 <span className="radio-num">{d.order}</span>

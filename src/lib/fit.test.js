@@ -227,3 +227,53 @@ describe('formatting', () => {
     expect(clock(65)).toBe('1:05');
   });
 });
+
+describe('plan as data', async () => {
+  const { DEFAULT_PLAN, editPlan, normalizePlan, planFrom, storablePlan } = await import('./fit.js');
+
+  it('saves and loads the same plan', () => {
+    const stored = JSON.parse(JSON.stringify(storablePlan(DEFAULT_PLAN)));
+    expect(normalizePlan(stored)).toEqual(DEFAULT_PLAN);
+    expect(planFrom(stored)).toEqual(DEFAULT_PLAN);
+  });
+
+  it('falls back to the starting plan when nothing or something broken is saved', () => {
+    expect(planFrom(undefined)).toBe(DEFAULT_PLAN);
+    expect(planFrom([{ order: 1, name: 'x' }])).toBe(DEFAULT_PLAN);
+  });
+
+  it('edits without touching the original', () => {
+    let p = editPlan(DEFAULT_PLAN, { op: 'update_exercise', day: 1, exercise: 'close-grip bench press', name: 'Bench dips', reps: '10–15' });
+    expect(DEFAULT_PLAN[0].exercises[4].name).toBe('Close-grip bench press');
+    expect(p[0].exercises[4]).toMatchObject({ id: '1-5', name: 'Bench dips', reps: '10–15', howTo: null });
+    p = editPlan(p, { op: 'add_exercise', day: 3, name: 'Goblet squat', sets: '3', reps: '10–12', position: 2 });
+    expect(p[2].exercises[1].name).toBe('Goblet squat');
+    expect(p[2].exercises[1].id).toMatch(/^x/);
+    p = editPlan(p, { op: 'move_exercise', day: 3, exercise: 'Goblet squat', position: 99 });
+    expect(p[2].exercises.at(-1).name).toBe('Goblet squat');
+    p = editPlan(p, { op: 'remove_exercise', day: 3, exercise: 'goblet squat' });
+    expect(p[2].exercises.some((e) => e.name === 'Goblet squat')).toBe(false);
+    p = editPlan(p, { op: 'update_day', day: 6, name: 'Cardio + mobility' });
+    expect(p[5].name).toBe('Cardio + mobility');
+    // A rest day with an exercise added becomes a workout day.
+    p = editPlan(p, { op: 'add_exercise', day: 7, name: 'Stretching', sets: '1', reps: '15 min' });
+    expect(p[6].kind).toBe('WORKOUT');
+  });
+
+  it('refuses bad changes', () => {
+    expect(() => editPlan(DEFAULT_PLAN, { op: 'add_exercise', day: 1, name: 'T-bar row' })).not.toThrow();
+    expect(() => editPlan(DEFAULT_PLAN, { op: 'add_exercise', day: 1, name: 'Flat barbell bench press' })).toThrow(/already/);
+    expect(() => editPlan(DEFAULT_PLAN, { op: 'remove_exercise', day: 1, exercise: 'Squat' })).toThrow(/no exercise/);
+    expect(() => editPlan(DEFAULT_PLAN, { op: 'update_day', day: 8, name: 'x' })).toThrow(/day must be/);
+    expect(() => editPlan(DEFAULT_PLAN, { op: 'update_day', day: 1, kind: 'NAP' })).toThrow(/kind/);
+    expect(() => editPlan(DEFAULT_PLAN, { op: 'explode', day: 1 })).toThrow(/Unknown change/);
+  });
+
+  it('the rotation follows the given plan', async () => {
+    const { todayView, planStart } = await import('./fit.js');
+    const p = editPlan(DEFAULT_PLAN, { op: 'update_day', day: 2, name: 'Pull day' });
+    const v = todayView({ sessions: [], sets: [], state: { nextDayOrder: 2 }, today: '2026-12-20', plan: p });
+    expect(v.day.name).toBe('Pull day');
+    expect(planStart({ sessions: [], state: { nextDayOrder: 7 }, today: '2026-12-20', plan: p }).nextDayOrder).toBe(1);
+  });
+});

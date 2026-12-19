@@ -4,7 +4,7 @@ import { arrayUnion, collection, deleteDoc, doc, setDoc, updateDoc, writeBatch }
 import { db } from './firebase.js';
 import { COLLECTIONS, getData, patch } from './store.js';
 import {
-  PLAN, exerciseHistory, exerciseList, nextSetNumber, parseSheetLog, planSkip, planStart, sessionsWithSets,
+  DEFAULT_PLAN, editPlan, storablePlan, exerciseHistory, exerciseList, nextSetNumber, parseSheetLog, planSkip, planStart, sessionsWithSets,
   todayISO, todayView, weeklyReport, weightSeries,
   weekStrip, workoutSummary,
 } from './lib/fit.js';
@@ -39,37 +39,50 @@ function saveSession(s) {
   return row;
 }
 
-const library = () => buildLibrary(getData().custom);
+const plan = () => getData().plan;
+const library = () => buildLibrary(getData().custom, plan());
+
+/** Saves the whole plan to the user's fitState document (shows at once, syncs later). */
+function savePlan(next) {
+  const u = uid();
+  patch({ plan: next, planSaved: true });
+  send(setDoc(doc(db, COLLECTIONS.state, u), { userId: u, plan: storablePlan(next) }, { merge: true }));
+  return next;
+}
 
 export const api = {
   async today() {
     const d = getData();
-    return todayView({ sessions: d.sessions, sets: d.sets, state: d.state, today: todayISO(), library: library() });
+    return todayView({ sessions: d.sessions, sets: d.sets, state: d.state, today: todayISO(), library: library(), plan: d.plan });
   },
   async start() {
     const d = getData();
-    const r = planStart({ sessions: d.sessions, state: d.state, today: todayISO() });
+    const r = planStart({ sessions: d.sessions, state: d.state, today: todayISO(), plan: d.plan });
     if (!r.created) return r.session;
     const session = saveSession(r.session);
     setNextDayOrder(r.nextDayOrder);
     return session;
   },
   async skip(notes) {
-    const r = planSkip({ state: getData().state, today: todayISO(), notes });
+    const r = planSkip({ state: getData().state, today: todayISO(), notes, plan: plan() });
     const session = saveSession(r.session);
     if (r.nextDayOrder !== getData().state.nextDayOrder) setNextDayOrder(r.nextDayOrder);
     return session;
   },
   async setNext(order) {
-    if (!PLAN.some((d) => d.order === order)) throw new Error('No such day');
+    if (!plan().some((d) => d.order === order)) throw new Error('No such day');
     setNextDayOrder(order);
     return { nextDayOrder: order };
   },
-  async days() { return PLAN; },
-  async sessions() { const d = getData(); return sessionsWithSets(d.sessions, d.sets); },
+  async days() { return plan(); },
+  /** Apply one change to the plan (see editPlan in lib/fit.js); throws with a message if it can't. */
+  async editPlan(change) { return savePlan(editPlan(plan(), change)); },
+  /** Go back to the built-in starting plan. Logged workouts are kept. */
+  async resetPlan() { return savePlan(DEFAULT_PLAN); },
+  async sessions() { const d = getData(); return sessionsWithSets(d.sessions, d.sets, 100, d.plan); },
   async session(id) {
     const d = getData();
-    const s = sessionsWithSets(d.sessions.filter((x) => x.id === id), d.sets)[0];
+    const s = sessionsWithSets(d.sessions.filter((x) => x.id === id), d.sets, 1, d.plan)[0];
     if (!s) throw new Error('Session not found');
     return { ...s, sets: d.sets.filter((x) => x.sessionId === id).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)) };
   },
@@ -105,9 +118,9 @@ export const api = {
   },
   async exercises() { return exerciseList(getData().sets); },
   async history(name) { return exerciseHistory(getData().sets, name); },
-  async week() { const d = getData(); return weekStrip(d.sessions, d.sets, todayISO()); },
+  async week() { const d = getData(); return weekStrip(d.sessions, d.sets, todayISO(), d.plan); },
   async summary(id) { return workoutSummary(id, getData().sets); },
-  async weekly(start) { const d = getData(); return weeklyReport(d.sessions, d.sets, start); },
+  async weekly(start) { const d = getData(); return weeklyReport(d.sessions, d.sets, start, d.plan); },
 
   /* Body weight */
   async weights() { return weightSeries(getData().weights); },
@@ -142,7 +155,7 @@ export const api = {
    * importing the same file twice adds nothing.
    */
   async importSheet(text) {
-    const parsed = parseSheetLog(text);
+    const parsed = parseSheetLog(text, plan());
     const u = uid();
     const d = getData();
     let batch = writeBatch(db);

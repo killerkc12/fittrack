@@ -1,6 +1,6 @@
 // The exercise library: every exercise in the plan (with its how-to and form check), a few more
 // per muscle group to swap in, and the user's own.
-import { PLAN } from './fit.js';
+import { DEFAULT_PLAN } from './fit.js';
 
 export const GROUPS = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Legs', 'Core', 'Cardio', 'Warm-up'];
 
@@ -49,14 +49,22 @@ const EXTRA = [
 ];
 
 /** The whole library: plan exercises first in each group, then extras, then the user's own. */
-export function buildLibrary(custom = []) {
+export function buildLibrary(custom = [], plan = DEFAULT_PLAN) {
   const seen = new Set();
   const out = [];
-  for (const day of PLAN) {
+  for (const day of plan) {
     for (const ex of day.exercises) {
       if (seen.has(ex.name)) continue;
       seen.add(ex.name);
       out.push({ name: ex.name, group: groupOf(ex.name), source: 'plan', day: day.name, howTo: ex.howTo, formCheck: ex.formCheck, note: ex.notes });
+    }
+  }
+  // Exercises in the starting plan that were swapped out keep their how-to in the library.
+  for (const day of DEFAULT_PLAN) {
+    for (const ex of day.exercises) {
+      if (seen.has(ex.name)) continue;
+      seen.add(ex.name);
+      out.push({ name: ex.name, group: groupOf(ex.name), source: 'library', howTo: ex.howTo, formCheck: ex.formCheck, note: ex.notes });
     }
   }
   for (const [group, name, cue] of EXTRA) {

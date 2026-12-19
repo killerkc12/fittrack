@@ -335,3 +335,14 @@ select.select { appearance: none; background-image: linear-gradient(45deg, trans
 .claude-status { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; color: var(--ok); margin: 0.3rem 0 0.6rem; }
 .examples { margin: 0.4rem 0 0.6rem; padding-left: 1.1rem; color: #c9d2df; line-height: 1.6; font-size: 0.92rem; }
 .card .tour-url { margin: 0.7rem 0 0.2rem; }
+
+/* Share sheet */
+.share-preview { margin: 0.9rem 0; display: grid; place-items: center; min-height: 200px; background: var(--card-2); border-radius: 16px; overflow: hidden; }
+.share-preview img { display: block; width: 100%; max-width: 360px; height: auto; border-radius: 14px; }
+.share-row { grid-template-columns: 1fr 1fr; margin-top: 0.6rem; }
+.btnlike { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 44px; padding: 0.7rem 0.9rem; border-radius: 12px; background: var(--card-2); border: 1px solid var(--line); color: var(--text); text-decoration: none; font: inherit; }
+.share-text { margin-top: 0.9rem; color: var(--muted); font-size: 0.85rem; }
+.share-text summary { cursor: pointer; }
+.share-text pre { white-space: pre-wrap; font: inherit; color: var(--text); background: var(--card-2); padding: 0.8rem; border-radius: 12px; user-select: text; }
+.share-msg { display: flex; align-items: center; gap: 0.4rem; color: var(--ok); font-size: 0.9rem; margin: 0.8rem 0 0; }
+.hist-share { margin: 0.4rem 0 0.2rem; }

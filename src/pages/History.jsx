@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Moon, SkipForward, Trophy } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Moon, Share2, SkipForward, Trophy } from 'lucide-react';
+import ShareSheet from '../ShareSheet.jsx';
+import { workoutSummary } from '../lib/fit.js';
 import { api } from '../api.js';
 import { useLive } from '../useLive.js';
 import { goTo } from '../nav.js';
@@ -15,8 +17,9 @@ function groupByExercise(sets) {
   return [...map.entries()];
 }
 
-function SessionCard({ s }) {
+function SessionCard({ s, allSets }) {
   const [open, setOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const groups = groupByExercise(s.sets ?? []);
   const vol = (s.sets ?? []).reduce((n, x) => n + (Number(x.weightKg) || 0) * x.reps, 0);
   if (s.status !== 'DONE') {
@@ -46,7 +49,14 @@ function SessionCard({ s }) {
           {groups.map(([name, sets]) => (
             <li key={name}><span>{name}</span><span className="muted">{sets.map(setText).join(', ')}</span></li>
           ))}
+          {groups.length > 0 && (
+            <li className="hist-share"><button className="ghost" onClick={() => setSharing(true)}><Share2 size={16} /> Share this workout</button></li>
+          )}
         </ul>
+      )}
+      {sharing && (
+        <ShareSheet onClose={() => setSharing(false)}
+          workout={{ dayName: s.day?.name || 'Workout', date: s.date, sets: s.sets, summary: workoutSummary(s.id, allSets) }} />
       )}
     </li>
   );
@@ -59,6 +69,7 @@ export default function History() {
   if (!report || !sessions) return <div className="page muted">Loading…</div>;
 
   const inWeek = sessions.filter((s) => s.date >= report.start && s.date <= report.end);
+  const allSets = sessions.flatMap((x) => x.sets ?? []);
   const isThisWeek = report.start >= startOfWeek(todayISO());
 
   return (
@@ -91,7 +102,7 @@ export default function History() {
           {isThisWeek && <button className="primary-soft" onClick={() => goTo('today')}>Go to today's workout</button>}
         </div>
       ) : (
-        <ul className="histlist">{inWeek.map((s) => <SessionCard key={s.id} s={s} />)}</ul>
+        <ul className="histlist">{inWeek.map((s) => <SessionCard key={s.id} s={s} allSets={allSets} />)}</ul>
       )}
 
       {report.exercises.length > 0 && (

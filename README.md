@@ -46,6 +46,17 @@ npm run build
 
 Edit `src/plan.js`. Logged sets keep the exercise name, so renaming or removing an exercise doesn't lose history.
 
+The Claude connector (below) has its own copy of `src/plan.js` and `src/lib/fit.js`. After changing either,
+run `scripts/sync-fittrack.sh ../fittrack` in the auth.killerkc12.in repo and redeploy it.
+
+## Claude connector
+
+Claude can read and log your workouts through an MCP server on auth.killerkc12.in:
+`https://auth.killerkc12.in/mcp/fittrack`. In Claude: **Settings → Connectors → Add custom connector**,
+paste that URL, then **Connect** and approve the FitTrack consent screen. Then say things like
+"what's today's workout?" or "bench 40 kg × 10, 10, 8" and Claude logs the sets; they appear here at once.
+Its tokens only work for FitTrack, not FinTrack. See that repo's README for the tools and details.
+
 ## Not yet
 
 Morning push reminders: the free Firebase plan has no server to send them. They can come later from a daily

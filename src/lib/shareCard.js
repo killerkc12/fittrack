@@ -53,12 +53,12 @@ function fit(ctx, text, max) {
 }
 
 /** Draws `img` to fill the box, cropped from the middle (a bit above it for faces). */
-function cover(ctx, img, x, y, w, h) {
+function cover(ctx, img, x, y, w, h, fy = 0.35) {
   const scale = Math.max(w / img.width, h / img.height);
   const sw = w / scale;
   const sh = h / scale;
   const sx = (img.width - sw) / 2;
-  const sy = Math.max(0, (img.height - sh) * 0.35);
+  const sy = Math.max(0, (img.height - sh) * fy);
   ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
 }
 
@@ -90,7 +90,10 @@ function brand(ctx, pad, y, date, onPhoto) {
  * Draws the card; returns the canvas. With `photo` (an image or ImageBitmap) the top of the card
  * is the photo with the workout name over it, and the rest is packed tighter below.
  */
-export function drawCard({ dayName, date, summary, sets }, photo = null) {
+export function drawCard(workout, photo = null) {
+  if (photo) return drawPhotoCard(workout, photo);
+  const { dayName, date, summary, sets } = workout;
+  photo = null; // the plain card from here on
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -108,46 +111,7 @@ export function drawCard({ dayName, date, summary, sets }, photo = null) {
 
   let statsTop;
   let statsH;
-  if (photo) {
-    const ph = 700;
-    cover(ctx, photo, 0, 0, W, ph);
-    // Darken the top for the brand and the bottom for the title, fading into the card.
-    const top = ctx.createLinearGradient(0, 0, 0, 220);
-    top.addColorStop(0, 'rgba(11,15,22,0.6)');
-    top.addColorStop(1, 'rgba(11,15,22,0)');
-    ctx.fillStyle = top;
-    ctx.fillRect(0, 0, W, 220);
-    const fade = ctx.createLinearGradient(0, ph - 340, 0, ph);
-    fade.addColorStop(0, 'rgba(11,15,22,0)');
-    fade.addColorStop(0.65, 'rgba(11,15,22,0.78)');
-    fade.addColorStop(1, C.bg);
-    ctx.fillStyle = fade;
-    ctx.fillRect(0, ph - 340, W, 340);
-    brand(ctx, pad, 100, date, true);
-    ctx.fillStyle = C.accent;
-    ctx.font = `700 28px ${FONT}`;
-    ctx.fillText('WORKOUT DONE', pad, ph - 178);
-    ctx.fillStyle = C.text;
-    ctx.font = `800 76px ${FONT}`;
-    ctx.fillText(fit(ctx, dayName, W - pad * 2), pad, ph - 96);
-    // Stats as one line: big numbers, small labels.
-    let x = pad;
-    const parts = [[String(summary.sets), 'sets'], [total(summary.volumeKg), 'kg lifted']];
-    if (summary.minutes) parts.push([String(summary.minutes), 'min']);
-    parts.forEach(([v, label], i) => {
-      if (i > 0) { ctx.fillStyle = C.line; ctx.fillRect(x + 4, ph - 62, 3, 40); x += 34; }
-      ctx.fillStyle = C.text;
-      ctx.font = `800 48px ${FONT}`;
-      ctx.fillText(v, x, ph - 24);
-      x += ctx.measureText(v).width + 12;
-      ctx.fillStyle = C.muted;
-      ctx.font = `500 28px ${FONT}`;
-      ctx.fillText(label, x, ph - 24);
-      x += ctx.measureText(label).width + 22;
-    });
-    statsTop = ph;
-    statsH = -10;
-  } else {
+  {
     brand(ctx, pad, 116, date, false);
     ctx.fillStyle = C.accent;
     ctx.font = `700 30px ${FONT}`;
@@ -260,3 +224,134 @@ export const cardBlob = (canvas) => new Promise((resolve, reject) => canvas.toBl
 
 /** File name like "kasrat-2026-12-19-chest-triceps.png". */
 export const cardFileName = (date, dayName) => `kasrat-${date}-${String(dayName).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.png`;
+
+/** Pills for one exercise's sets, right-aligned to `right`; returns the x where they start. */
+function pillsRow(ctx, list, right, maxW, mid) {
+  ctx.font = `600 25px ${FONT}`;
+  const texts = list.map((x) => `${Number(x.weightKg) ? kgText(x.weightKg) : 'BW'}×${x.reps}`);
+  let pills = texts;
+  const widthOf = (l) => l.reduce((a, t) => a + ctx.measureText(t).width + 42, -10);
+  if (widthOf(pills) > maxW && texts.every((t) => t === texts[0])) pills = [`${texts[0]}  ×${texts.length}`];
+  while (pills.length > 1 && widthOf(pills) > maxW) pills = [...pills.slice(0, -2), `+${texts.length - pills.length + 2}`];
+  let x = right;
+  for (const t of [...pills].reverse()) {
+    const w = ctx.measureText(t).width + 32;
+    x -= w;
+    roundRect(ctx, x, mid - 23, w, 46, 23);
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.fill();
+    ctx.fillStyle = C.text;
+    ctx.fillText(t, x + 16, mid + 9);
+    x -= 10;
+  }
+  return x;
+}
+
+/**
+ * The photo version: the photo fills the whole picture (so a full-body shot shows whole) and the
+ * workout sits over a dark fade at the bottom: name, stats, a best, and the first few exercises.
+ */
+function drawPhotoCard({ dayName, date, summary, sets }, photo) {
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const pad = 72;
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, W, H);
+  cover(ctx, photo, 0, 0, W, H, 0.4);
+
+  const groups = groupSets(sets);
+  const pb = summary.personalBests[0];
+  const rows = Math.min(groups.length, 2);
+  const more = groups.length - rows;
+  const rowH = 60;
+  // Text block height, measured from the bottom up so the fade only covers what it needs to.
+  const footer = 86;
+  const listH = rows * rowH + (more > 0 ? 44 : 0);
+  const blockH = 44 + 84 + 66 + (pb ? 76 : 0) + (rows ? listH + 20 : 0);
+  const top = H - footer - blockH;
+
+  const t = ctx.createLinearGradient(0, 0, 0, 200);
+  t.addColorStop(0, 'rgba(0,0,0,0.55)');
+  t.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = t;
+  ctx.fillRect(0, 0, W, 200);
+  const fadeTop = top - 220;
+  const f = ctx.createLinearGradient(0, fadeTop, 0, H);
+  f.addColorStop(0, 'rgba(8,11,16,0)');
+  f.addColorStop(0.3, 'rgba(8,11,16,0.72)');
+  f.addColorStop(1, 'rgba(8,11,16,0.94)');
+  ctx.fillStyle = f;
+  ctx.fillRect(0, fadeTop, W, H - fadeTop);
+
+  brand(ctx, pad, 96, date, true);
+
+  ctx.shadowColor = 'rgba(0,0,0,0.5)';
+  ctx.shadowBlur = 14;
+  let y = top + 30;
+  ctx.fillStyle = C.accent;
+  ctx.font = `700 28px ${FONT}`;
+  ctx.fillText('WORKOUT DONE', pad, y);
+  y += 84;
+  ctx.fillStyle = C.text;
+  ctx.font = `800 76px ${FONT}`;
+  ctx.fillText(fit(ctx, dayName, W - pad * 2), pad, y);
+  y += 66;
+  let x = pad;
+  const parts = [[String(summary.sets), 'sets'], [total(summary.volumeKg), 'kg lifted']];
+  if (summary.minutes) parts.push([String(summary.minutes), 'min']);
+  parts.forEach(([v, label], i) => {
+    if (i > 0) { ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(x + 4, y - 38, 3, 40); x += 34; }
+    ctx.fillStyle = C.text;
+    ctx.font = `800 48px ${FONT}`;
+    ctx.fillText(v, x, y);
+    x += ctx.measureText(v).width + 12;
+    ctx.fillStyle = 'rgba(238,242,247,0.75)';
+    ctx.font = `500 28px ${FONT}`;
+    ctx.fillText(label, x, y);
+    x += ctx.measureText(label).width + 22;
+  });
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
+
+  if (pb) {
+    y += 24;
+    roundRect(ctx, pad, y, W - pad * 2, 60, 20);
+    ctx.fillStyle = 'rgba(255,138,61,0.24)';
+    ctx.fill();
+    ctx.fillStyle = '#ffb27a';
+    ctx.font = `700 28px ${FONT}`;
+    ctx.fillText(fit(ctx, `🏆  New best: ${pb.name} · ${setText(pb)}`, W - pad * 2 - 56), pad + 26, y + 41);
+    y += 60;
+  }
+
+  if (rows) {
+    y += 20;
+    const inner = W - pad * 2;
+    for (const [i, g] of groups.slice(0, rows).entries()) {
+      const rt = y + i * rowH;
+      if (i > 0) { ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(pad, rt, inner, 2); }
+      const mid = rt + rowH / 2 + 1;
+      const left = pillsRow(ctx, g.sets, W - pad, inner * 0.58, mid);
+      ctx.fillStyle = C.text;
+      ctx.font = `600 29px ${FONT}`;
+      ctx.fillText(fit(ctx, g.name, left - pad - 20), pad, mid + 10);
+    }
+    if (more > 0) {
+      ctx.fillStyle = 'rgba(238,242,247,0.7)';
+      ctx.font = `500 26px ${FONT}`;
+      ctx.fillText(`+ ${more} more exercise${more === 1 ? '' : 's'}`, pad, y + rows * rowH + 34);
+    }
+  }
+
+  ctx.fillStyle = 'rgba(238,242,247,0.7)';
+  ctx.font = `500 26px ${FONT}`;
+  ctx.fillText('Tracked with Kasrat', pad, H - 40);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = C.accent;
+  ctx.font = `600 26px ${FONT}`;
+  ctx.fillText('kasrat.killerkc12.in', W - pad, H - 40);
+  ctx.textAlign = 'left';
+  return canvas;
+}

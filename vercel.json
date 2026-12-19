@@ -44,5 +44,18 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "fittrack.killerkc12.in"
+        }
+      ],
+      "destination": "https://kasrat.killerkc12.in/:path*",
+      "permanent": true
+    }
   ]
 }

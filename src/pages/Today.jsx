@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, CirclePlay, Info, Minus, Moon, Plus, Share2, SkipForward, Timer, Trash2, Trophy, WifiOff, X } from 'lucide-react';
 import ShareSheet from '../ShareSheet.jsx';
 import WorkoutPhoto from '../WorkoutPhoto.jsx';
+import TodayWeight from '../TodayWeight.jsx';
 import { api } from '../api.js';
 import { useLive } from '../useLive.js';
 import { GROUPS } from '../lib/library.js';
@@ -250,6 +251,7 @@ function Summary({ summary, onClose, workout, sessionId }) {
           {summary.personalBests.map((p) => <li key={p.name}><Trophy size={14} /> New best on <strong>{p.name}</strong>: {setText(p)}</li>)}
         </ul>
       )}
+      <TodayWeight date={workout.date} />
       <WorkoutPhoto sessionId={sessionId} date={workout.date} />
       <button className="primary block big" onClick={() => setSharing(true)}><Share2 size={18} /> Share workout</button>
       <button className="ghost block" onClick={onClose}>Keep logging</button>

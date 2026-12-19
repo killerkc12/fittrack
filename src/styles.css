@@ -362,3 +362,11 @@ select.select { appearance: none; background-image: linear-gradient(45deg, trans
 .hist-photo .wphoto { margin: 0 0 0.2rem; }
 .share-toggle { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.8rem; font-size: 0.95rem; cursor: pointer; }
 .share-toggle input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+/* Today's weight on the finish screen. */
+.tweight { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.5rem 0.6rem; margin: 1rem 0 0; padding: 0.75rem 0.85rem; background: var(--card-2); border-radius: 14px; text-align: left; color: var(--text); }
+.tweight > svg { color: var(--accent); }
+.tweight-label { font-size: 0.95rem; }
+.tweight-in { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; }
+.tweight-in input { flex: 1; min-width: 0; font-size: 1.05rem; }
+.tweight.saved { grid-template-columns: auto 1fr auto; font-size: 0.95rem; }

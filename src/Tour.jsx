@@ -3,7 +3,7 @@ import { ArrowLeft, Check, Copy, Dumbbell, ListChecks, MessageSquare, SkipForwar
 
 export const CONNECTOR_URL = 'https://auth.killerkc12.in/mcp/fittrack';
 
-function CopyUrl() {
+export function CopyUrl() {
   const [copied, setCopied] = useState(false);
   return (
     <button type="button" className="tour-url" onClick={async () => {

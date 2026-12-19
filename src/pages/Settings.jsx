@@ -5,6 +5,7 @@ import { openTour } from '../nav.js';
 import { api } from '../api.js';
 import { auth } from '../firebase.js';
 import PlanEditor from './PlanEditor.jsx';
+import ClaudeCard from '../ClaudeCard.jsx';
 import { useLive } from '../useLive.js';
 import { getData } from '../store.js';
 
@@ -80,6 +81,8 @@ export default function Settings() {
           <input type="file" accept=".csv,text/csv" onChange={importFile} disabled={busy} />
         </label>
       </section>
+
+      <ClaudeCard />
 
       <section className="card">
         <h3>Help</h3>

@@ -329,3 +329,9 @@ select.select { appearance: none; background-image: linear-gradient(45deg, trans
 .tour-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: width 0.2s; }
 .tour-dots span.on { width: 22px; border-radius: 4px; background: var(--accent); }
 .empty .primary-soft { margin-top: 0.8rem; }
+
+/* Claude card */
+.card h3 svg { vertical-align: -3px; margin-right: 0.3rem; }
+.claude-status { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; color: var(--ok); margin: 0.3rem 0 0.6rem; }
+.examples { margin: 0.4rem 0 0.6rem; padding-left: 1.1rem; color: #c9d2df; line-height: 1.6; font-size: 0.92rem; }
+.card .tour-url { margin: 0.7rem 0 0.2rem; }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useLive } from '../useLive.js';
+import { goTo } from '../nav.js';
 import { Trash2 } from 'lucide-react';
 import { todayISO, weightChange } from '../lib/fit.js';
 import { setText, shortDate } from '../lib/format.js';
@@ -135,7 +136,14 @@ function Lifts() {
   const [rows] = useLive(() => (name ? api.history(name) : []), [name]);
   if (!exercises) return <p className="muted">Loading…</p>;
   const m = METRICS[metric];
-  if (exercises.length === 0) return <p className="muted">Log a few sets and your charts will show up here.</p>;
+  if (exercises.length === 0) {
+    return (
+      <div className="empty">
+        <p>Charts for each lift appear after your first workout: best weight, estimated 1-rep max and volume over time.</p>
+        <button className="primary-soft" onClick={() => goTo('today')}>Go to today's workout</button>
+      </div>
+    );
+  }
   return (
     <>
       <select className="block select" aria-label="Exercise" value={name} onChange={(e) => setName(e.target.value)}>

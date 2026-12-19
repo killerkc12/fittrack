@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Moon, SkipForward, Trophy } from 'lucide-react';
 import { api } from '../api.js';
 import { useLive } from '../useLive.js';
+import { goTo } from '../nav.js';
 import { addDays, startOfWeek, todayISO } from '../lib/fit.js';
 import { plural, setText, shortDate, total, weekRange } from '../lib/format.js';
 
@@ -81,7 +82,14 @@ export default function History() {
 
       <h2 className="section-title">Workouts</h2>
       {inWeek.length === 0 ? (
-        <p className="empty">Nothing logged this week{isThisWeek ? ' yet. Start one from Today.' : '.'}</p>
+        <div className="empty">
+          {sessions.length === 0 ? (
+            <p>Your workouts will show up here: each day's sets, weekly totals and personal bests.</p>
+          ) : (
+            <p>Nothing logged this week{isThisWeek ? ' yet.' : '.'}</p>
+          )}
+          {isThisWeek && <button className="primary-soft" onClick={() => goTo('today')}>Go to today's workout</button>}
+        </div>
       ) : (
         <ul className="histlist">{inWeek.map((s) => <SessionCard key={s.id} s={s} />)}</ul>
       )}

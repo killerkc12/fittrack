@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ssoSignOut } from '@killerkc12/shared';
-import { Check, ChevronRight, FileUp, ListChecks, LogOut } from 'lucide-react';
+import { Check, ChevronRight, Compass, FileUp, ListChecks, LogOut } from 'lucide-react';
+import { openTour } from '../nav.js';
 import { api } from '../api.js';
 import { auth } from '../firebase.js';
 import PlanEditor from './PlanEditor.jsx';
@@ -78,6 +79,12 @@ export default function Settings() {
           <FileUp size={18} /> {busy ? 'Importing…' : 'Choose the CSV file'}
           <input type="file" accept=".csv,text/csv" onChange={importFile} disabled={busy} />
         </label>
+      </section>
+
+      <section className="card">
+        <h3>Help</h3>
+        <p className="muted small">A quick look at how FitTrack works, and how to connect Claude.</p>
+        <button className="ghost block" onClick={openTour}><Compass size={18} /> Replay the tour</button>
       </section>
 
       <section className="card">

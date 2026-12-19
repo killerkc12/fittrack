@@ -75,6 +75,12 @@ export const api = {
     return { nextDayOrder: order };
   },
   async days() { return plan(); },
+  /** Remember (on the account, so it holds on every device) that the welcome tour was seen. */
+  async setTourSeen() {
+    const u = uid();
+    patch({ state: { ...getData().state, tourSeen: true } });
+    send(setDoc(doc(db, COLLECTIONS.state, u), { userId: u, tourSeen: true }, { merge: true }));
+  },
   /** Apply one change to the plan (see editPlan in lib/fit.js); throws with a message if it can't. */
   async editPlan(change) { return savePlan(editPlan(plan(), change)); },
   /** Go back to the built-in starting plan. Logged workouts are kept. */

@@ -4,7 +4,8 @@ import { BookOpen, CalendarDays, Dumbbell, Settings as Cog, TrendingUp } from 'l
 import { AppSwitcher, identifyUser, ssoSignIn } from '@killerkc12/shared';
 import { auth } from './firebase.js';
 import { connect, getData, subscribe } from './store.js';
-import { onWriteError } from './api.js';
+import { api, onWriteError } from './api.js';
+import Tour from './Tour.jsx';
 import Landing from './Landing.jsx';
 import Today from './pages/Today.jsx';
 import History from './pages/History.jsx';
@@ -40,11 +41,23 @@ export function Shell() {
   const [tab, setTab] = useState('today');
   const data = useSyncExternalStore(subscribe, getData);
   const [writeError, setWriteError] = useState('');
+  const [replayTour, setReplayTour] = useState(false);
+  useEffect(() => {
+    const nav = (e) => { setTab(e.detail); window.scrollTo(0, 0); };
+    const tour = () => setReplayTour(true);
+    window.addEventListener('fittrack:nav', nav);
+    window.addEventListener('fittrack:tour', tour);
+    return () => { window.removeEventListener('fittrack:nav', nav); window.removeEventListener('fittrack:tour', tour); };
+  }, []);
   useEffect(() => onWriteError((err) => setWriteError(err.code === 'permission-denied'
     ? "Couldn't save: the database doesn't allow FitTrack's data yet (its security rules need publishing)."
     : `Couldn't save: ${err.message}`)), []);
 
   if (!data.ready) return <div className="page muted">Loading your workouts…</div>;
+  // First visit (on this account, any device), or replayed from Settings.
+  if (replayTour || (!data.state.tourSeen && !data.error)) {
+    return <Tour onDone={() => { setReplayTour(false); setTab('today'); if (!data.state.tourSeen) api.setTourSeen().catch(() => {}); }} />;
+  }
   return (
     <div className="app">
       <header className="topbar">

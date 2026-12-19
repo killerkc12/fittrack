@@ -1,7 +1,7 @@
 // A shareable picture of one workout (1080×1350, the 4:5 size Instagram, WhatsApp and X show
 // whole), drawn on a canvas, plus a short text version. Shared with the phone's own share sheet
 // where it can take files; otherwise the picture is downloaded and the text copied.
-import { longDate, setText, total } from './format.js';
+import { kg as kgText, longDate, setText, total } from './format.js';
 
 const W = 1080;
 const H = 1350;
@@ -130,27 +130,53 @@ export function drawCard({ dayName, date, summary, sets }) {
     y += 84;
   }
 
-  // Exercises.
+  // Exercises: name on the left, one pill per set on the right.
   const groups = groupSets(sets);
-  y += 24;
+  y += 30;
+  ctx.fillStyle = C.muted;
+  ctx.font = `700 24px ${FONT}`;
+  ctx.fillText('EXERCISES', pad, y);
+  ctx.textAlign = 'right';
+  ctx.font = `500 24px ${FONT}`;
+  ctx.fillText('kg × reps', W - pad, y);
+  ctx.textAlign = 'left';
+  y += 22;
   const bottom = H - 140;
-  const rowH = 80;
+  const rowH = 74;
   const room = Math.max(1, Math.floor((bottom - y) / rowH));
   const shown = groups.length > room ? groups.slice(0, room - 1) : groups;
-  for (const g of shown) {
-    ctx.fillStyle = C.line;
-    ctx.fillRect(pad, y, W - pad * 2, 2);
+  const inner = W - pad * 2;
+  for (const [i, g] of shown.entries()) {
+    const top = y + i * rowH;
+    if (i > 0) { ctx.fillStyle = C.line; ctx.fillRect(pad, top, inner, 2); }
+    const mid = top + rowH / 2 + 2;
+    // Pills, right to left; identical sets fold into one pill with a count.
+    ctx.font = `600 25px ${FONT}`;
+    const texts = g.sets.map((x) => `${Number(x.weightKg) ? kgText(x.weightKg) : 'BW'}×${x.reps}`);
+    let pills = texts.map((t) => ({ t, hot: false }));
+    const widthOf = (list) => list.reduce((a, p) => a + ctx.measureText(p.t).width + 32 + 10, -10);
+    if (widthOf(pills) > inner * 0.58 && texts.every((t) => t === texts[0])) pills = [{ t: `${texts[0]}  ×${texts.length}`, hot: false }];
+    while (pills.length > 1 && widthOf(pills) > inner * 0.58) pills = [...pills.slice(0, -2), { t: `+${texts.length - pills.length + 2}`, hot: false }];
+    let x = W - pad;
+    for (const p of [...pills].reverse()) {
+      const w = ctx.measureText(p.t).width + 32;
+      x -= w;
+      roundRect(ctx, x, mid - 23, w, 46, 23);
+      ctx.fillStyle = p.hot ? 'rgba(255,138,61,0.18)' : 'rgba(255,255,255,0.07)';
+      ctx.fill();
+      ctx.fillStyle = p.hot ? C.accent : C.text;
+      ctx.fillText(p.t, x + 16, mid + 9);
+      x -= 10;
+    }
+    // Name, in what's left.
     ctx.fillStyle = C.text;
-    ctx.font = `600 32px ${FONT}`;
-    ctx.fillText(fit(ctx, g.name, W - pad * 2), pad, y + 42);
-    ctx.fillStyle = C.muted;
-    ctx.font = `500 27px ${FONT}`;
-    ctx.fillText(fit(ctx, setsLine(g.sets), W - pad * 2), pad, y + 72);
-    y += rowH;
+    ctx.font = `600 30px ${FONT}`;
+    ctx.fillText(fit(ctx, g.name, x - pad - 20), pad, mid + 10);
   }
+  y += shown.length * rowH;
   if (shown.length < groups.length) {
     ctx.fillStyle = C.muted;
-    ctx.font = `500 30px ${FONT}`;
+    ctx.font = `500 28px ${FONT}`;
     ctx.fillText(`+ ${groups.length - shown.length} more exercise${groups.length - shown.length === 1 ? '' : 's'}`, pad, y + 40);
   }
 

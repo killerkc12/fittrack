@@ -379,3 +379,30 @@ select.select { appearance: none; background-image: linear-gradient(45deg, trans
 .faq details p { margin: 0.5rem 0 0; }
 /* Static copy in index.html, shown until the app starts. */
 .seo-static { max-width: 760px; margin: 0 auto; padding: 3rem max(4vw, 16px); color: var(--text, #eef2f7); }
+
+/* ---- Glass look: a warm colour wash behind the app; cards are frosted glass ---- */
+:root { --card: rgba(26, 33, 48, 0.5); --card-2: rgba(40, 50, 70, 0.5); --line: rgba(255, 255, 255, 0.09); }
+html, :root { background: #070a10; }
+body::before {
+  content: ""; position: fixed; inset: -10vmax; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(40vmax 40vmax at 12% 8%, rgba(255, 138, 61, 0.28), transparent 62%),
+    radial-gradient(34vmax 34vmax at 92% 18%, rgba(168, 85, 247, 0.22), transparent 62%),
+    radial-gradient(42vmax 42vmax at 80% 92%, rgba(52, 211, 153, 0.18), transparent 62%),
+    radial-gradient(34vmax 34vmax at 6% 92%, rgba(59, 130, 246, 0.2), transparent 62%);
+}
+.card, .ex, .stat, .hist, .wk-dot, .toast {
+  -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: 0 16px 36px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.sheet { background: rgba(20, 26, 38, 0.9); -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%); border: 1px solid var(--line); border-bottom: 0; }
+.topbar { background: rgba(10, 14, 22, 0.55); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); }
+.tabbar { background: rgba(10, 14, 22, 0.6); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); }
+.progressbar-wrap { background: rgba(10, 14, 22, 0.55); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.hero-card { background: linear-gradient(160deg, rgba(80, 45, 20, 0.55) 0%, var(--card) 60%); border-color: rgba(255, 138, 61, 0.25); }
+.summary { background: linear-gradient(160deg, rgba(20, 70, 50, 0.55) 0%, var(--card) 70%); border-color: rgba(52, 211, 153, 0.25); }
+button.primary { box-shadow: 0 10px 24px -10px rgba(255, 138, 61, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+@media (prefers-reduced-transparency: reduce) {
+  :root { --card: #151b26; --card-2: #1c2431; --line: #252e3d; }
+  .card, .ex, .stat, .hist, .sheet, .topbar, .tabbar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

@@ -406,3 +406,13 @@ button.primary { box-shadow: 0 10px 24px -10px rgba(255, 138, 61, 0.75), inset 0
   :root { --card: #151b26; --card-2: #1c2431; --line: #252e3d; }
   .card, .ex, .stat, .hist, .sheet, .topbar, .tabbar { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* ---- App shell: the page scrolls inside .content, so the top and bottom bars never move
+   (on iPhone home-screen apps a position: fixed bar can drift up while the page bounces). ---- */
+html, body { height: 100%; overscroll-behavior: none; }
+body::before { inset: 0; }
+.app { height: 100dvh; min-height: 0; overflow: hidden; }
+.app > .topbar { position: relative; flex: none; }
+.app > .content { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; padding-bottom: 1.5rem; }
+.app > .tabbar { position: relative; inset: auto; flex: none; }
+.app .progressbar-wrap { top: 0; }

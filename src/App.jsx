@@ -12,6 +12,7 @@ import History from './pages/History.jsx';
 import Progress from './pages/Progress.jsx';
 import Library from './pages/Library.jsx';
 import Settings from './pages/Settings.jsx';
+import { scrollToTop } from './nav.js';
 
 /** Shows a message instead of a blank screen if a page crashes. */
 class PageBoundary extends Component {
@@ -43,7 +44,7 @@ export function Shell() {
   const [writeError, setWriteError] = useState('');
   const [replayTour, setReplayTour] = useState(false);
   useEffect(() => {
-    const nav = (e) => { setTab(e.detail); window.scrollTo(0, 0); };
+    const nav = (e) => { setTab(e.detail); scrollToTop(); };
     const tour = () => setReplayTour(true);
     window.addEventListener('fittrack:nav', nav);
     window.addEventListener('fittrack:tour', tour);
@@ -80,7 +81,7 @@ export function Shell() {
       </main>
       <nav className="tabbar" aria-label="Sections">
         {TABS.map((t) => (
-          <button key={t.id} className={tab === t.id ? 'active' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => { setTab(t.id); window.scrollTo(0, 0); }}>
+          <button key={t.id} className={tab === t.id ? 'active' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => { setTab(t.id); scrollToTop(); }}>
             <t.Icon size={22} strokeWidth={tab === t.id ? 2.4 : 1.8} aria-hidden />
             {t.label}
           </button>

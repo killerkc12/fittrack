@@ -7,6 +7,7 @@ import { api } from '../api.js';
 import { useLive } from '../useLive.js';
 import { GROUPS } from '../lib/library.js';
 import { clock, longDate, plural, total, restSeconds, setText, targetSets } from '../lib/format.js';
+import { scrollToTop } from '../nav.js';
 
 const lines = (text) => (text ? text.split('\n').filter(Boolean) : []);
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -323,7 +324,7 @@ export default function Today() {
     saveFinished(ids);
     setRest(null);
     setOpenId(undefined);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollToTop(true);
   }
   function reopen() {
     const ids = finished.filter((id) => id !== activeSessionId);

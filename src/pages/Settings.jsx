@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ssoSignOut } from '@killerkc12/shared';
 import { Check, ChevronRight, Compass, FileUp, ListChecks, LogOut } from 'lucide-react';
-import { openTour } from '../nav.js';
+import { openTour, scrollToTop } from '../nav.js';
 import { api } from '../api.js';
 import { auth } from '../firebase.js';
 import PlanEditor from './PlanEditor.jsx';
@@ -40,7 +40,7 @@ export default function Settings() {
     }
   }
 
-  if (editingPlan) return <PlanEditor onClose={() => { setEditingPlan(false); window.scrollTo(0, 0); }} />;
+  if (editingPlan) return <PlanEditor onClose={() => { setEditingPlan(false); scrollToTop(); }} />;
 
   return (
     <div className="page">
@@ -49,7 +49,7 @@ export default function Settings() {
       <section className="card">
         <h3>Workout plan</h3>
         <p className="muted small">Change the exercises, sets and reps for each day. Claude uses the same plan.</p>
-        <button className="ghost block" onClick={() => { setEditingPlan(true); window.scrollTo(0, 0); }}>
+        <button className="ghost block" onClick={() => { setEditingPlan(true); scrollToTop(); }}>
           <ListChecks size={18} /> Edit your plan <ChevronRight size={16} />
         </button>
       </section>

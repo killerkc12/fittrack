@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "harness": "vite -c harness/vite.config.js",
     "preview": "vite preview",
     "test": "vitest run"
   },

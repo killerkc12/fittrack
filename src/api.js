@@ -9,6 +9,7 @@ import {
   weekStrip, workoutSummary,
 } from './lib/fit.js';
 import { buildLibrary } from './lib/library.js';
+import { dayStreak, heatmap, isNewBest, setsByGroup, weekTotals } from './lib/stats.js';
 
 const uid = () => {
   const u = getData().uid;
@@ -124,6 +125,15 @@ export const api = {
   },
   async exercises() { return exerciseList(getData().sets); },
   async history(name) { return exerciseHistory(getData().sets, name); },
+  /** Streak and this week's totals, for the Today header. */
+  async glance() { const d = getData(); const t = todayISO(); return { streak: dayStreak(d.sessions, d.sets, t), week: weekTotals(d.sessions, d.sets, t) }; },
+  /** Everything the Progress overview shows. */
+  async overview() {
+    const d = getData(); const t = todayISO();
+    return { streak: dayStreak(d.sessions, d.sets, t), week: weekTotals(d.sessions, d.sets, t), heatmap: heatmap(d.sessions, d.sets, t, 12), groups: setsByGroup(d.sets, t), weights: weightSeries(d.weights) };
+  },
+  /** Was this just-logged set a new heaviest weight for its exercise? */
+  isNewBest(set) { return isNewBest(getData().sets, set); },
   async week() { const d = getData(); return weekStrip(d.sessions, d.sets, todayISO(), d.plan); },
   async summary(id) { return workoutSummary(id, getData().sets); },
   async weekly(start) { const d = getData(); return weeklyReport(d.sessions, d.sets, start, d.plan); },

@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import { useLive } from '../useLive.js';
 import { goTo } from '../nav.js';
-import { Trash2 } from 'lucide-react';
+import { ChevronRight, Dumbbell, Flame, Scale, Trash2 } from 'lucide-react';
 import { todayISO, weightChange } from '../lib/fit.js';
-import { setText, shortDate } from '../lib/format.js';
+import { plural, setText, shortDate, total } from '../lib/format.js';
 
 /** Minimal dependency-free line chart. */
 export function LineChart({ points, label }) {
@@ -195,16 +195,102 @@ function Lifts() {
   );
 }
 
+const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const KIND_TEXT = { work: 'trained', rest: 'rest day', skip: 'skipped', none: 'nothing logged', future: 'coming up' };
+
+/** The 12-week calendar: one column per week, Monday at the top; brighter = more kilograms lifted. */
+function Heatmap({ weeks }) {
+  return (
+    <div className="heat" role="img" aria-label={`Last ${weeks.length} weeks: ${weeks.flat().filter((d) => d.kind === 'work').length} workouts`}>
+      <div className="heat-days" aria-hidden>{DAY_LETTERS.map((l, i) => <span key={i}>{i % 2 === 0 ? l : ''}</span>)}</div>
+      <div className="heat-grid">
+        {weeks.map((w) => (
+          <div key={w[0].date} className="heat-week">
+            {w.map((d) => <i key={d.date} className={`h-${d.kind} l${d.level}`} title={`${shortDate(d.date)}: ${KIND_TEXT[d.kind]}${d.volumeKg ? `, ${total(d.volumeKg)} kg` : ''}`} />)}
+          </div>
+        ))}
+      </div>
+      <div className="heat-legend" aria-hidden>
+        <span>Less</span><i className="h-work l1" /><i className="h-work l2" /><i className="h-work l3" /><i className="h-work l4" /><span>More</span>
+        <i className="h-rest" /><span>Rest</span>
+      </div>
+    </div>
+  );
+}
+
+function Overview({ onWeight }) {
+  const [o] = useLive(() => api.overview());
+  if (!o) return <p className="muted">Loading…</p>;
+  const workouts12 = o.heatmap.flat().filter((d) => d.kind === 'work').length;
+  const maxSets = Math.max(1, ...o.groups.map((g) => Math.max(g.thisWeek, g.lastWeek)));
+  const change = weightChange(o.weights, 30);
+  const latest = o.weights.at(-1);
+  return (
+    <>
+      <div className="stats stats3">
+        <div className="stat"><strong className="accent-text"><Flame size={16} /> {o.streak}</strong><span>day streak</span></div>
+        <div className="stat"><strong>{o.week.workouts}</strong><span>{o.week.workouts === 1 ? 'workout' : 'workouts'} this week</span></div>
+        <div className="stat"><strong>{total(o.week.volumeKg)}</strong><span>kg this week</span></div>
+      </div>
+
+      <section className="card">
+        <h3>Last 12 weeks</h3>
+        <p className="muted small">{plural(workouts12, 'workout')} · brighter days lifted more</p>
+        <Heatmap weeks={o.heatmap} />
+      </section>
+
+      <section className="card">
+        <h3><Dumbbell size={17} /> Sets per muscle group</h3>
+        <p className="muted small">Working sets this week, with last week behind in grey.</p>
+        {o.groups.length === 0 ? <p className="muted">No sets logged in the last two weeks.</p> : (
+          <ul className="groups">
+            {o.groups.map((g) => (
+              <li key={g.group}>
+                <span className="g-name">{g.group}</span>
+                <span className="g-bars" aria-hidden>
+                  <i className="g-last" style={{ width: `${(g.lastWeek / maxSets) * 100}%` }} />
+                  <i className="g-this" style={{ width: `${(g.thisWeek / maxSets) * 100}%` }} />
+                </span>
+                <span className="g-num"><strong>{g.thisWeek}</strong> <span className="muted">/ {g.lastWeek}</span></span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <button type="button" className="card weight-glance" onClick={onWeight}>
+        <Scale size={20} />
+        <span>
+          <strong>Body weight</strong>
+          <span className="muted small">
+            {latest ? <>{Math.round(latest.kg * 10) / 10} kg{change ? <> · {change.kg === 0 ? 'no change' : `${change.kg > 0 ? '+' : ''}${change.kg} kg`} in 30 days</> : ''}</> : 'Log your weight to see the trend'}
+          </span>
+        </span>
+        {o.weights.length > 1 && <Spark points={o.weights.slice(-20).map((w) => w.avg7)} />}
+        <ChevronRight size={18} className="muted" />
+      </button>
+    </>
+  );
+}
+
+/** A tiny trend line. */
+function Spark({ points }) {
+  const W = 90, H = 30, min = Math.min(...points), max = Math.max(...points), span = max - min || 1;
+  const d = points.map((v, i) => `${i ? 'L' : 'M'}${(i * W) / (points.length - 1)},${H - 3 - ((v - min) / span) * (H - 6)}`).join(' ');
+  return <svg className="spark" viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden><path d={d} /></svg>;
+}
+
 export default function Progress() {
-  const [view, setView] = useState('lifts');
+  const [view, setView] = useState('overview');
   return (
     <div className="page">
       <h1>Progress</h1>
       <div className="seg" role="tablist">
+        <button role="tab" aria-selected={view === 'overview'} className={view === 'overview' ? 'on' : ''} onClick={() => setView('overview')}>Overview</button>
         <button role="tab" aria-selected={view === 'lifts'} className={view === 'lifts' ? 'on' : ''} onClick={() => setView('lifts')}>Lifts</button>
         <button role="tab" aria-selected={view === 'weight'} className={view === 'weight' ? 'on' : ''} onClick={() => setView('weight')}>Body weight</button>
       </div>
-      {view === 'lifts' ? <Lifts /> : <BodyWeight />}
+      {view === 'overview' ? <Overview onWeight={() => setView('weight')} /> : view === 'lifts' ? <Lifts /> : <BodyWeight />}
     </div>
   );
 }

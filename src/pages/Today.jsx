@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, CirclePlay, Info, Minus, Moon, Plus, Share2, SkipForward, Timer, Trash2, Trophy, WifiOff, X } from 'lucide-react';
+import { Check, ChevronDown, CirclePlay, Dumbbell, Flame, Info, Maximize2, Moon, Plus, Share2, SkipForward, Trash2, Trophy, WifiOff, X } from 'lucide-react';
 import ShareSheet from '../ShareSheet.jsx';
 import WorkoutPhoto from '../WorkoutPhoto.jsx';
 import TodayWeight from '../TodayWeight.jsx';
 import { api } from '../api.js';
 import { useLive } from '../useLive.js';
 import { GROUPS } from '../lib/library.js';
-import { clock, longDate, plural, total, restSeconds, setText, targetSets } from '../lib/format.js';
+import { longDate, plural, total, setText, targetSets } from '../lib/format.js';
+import { getData } from '../store.js';
+import { Celebration, FocusMode, RestTimer, Stepper, nextUp, restFor, useSetLogger } from './workout.jsx';
 import { scrollToTop } from '../nav.js';
 
 const lines = (text) => (text ? text.split('\n').filter(Boolean) : []);
@@ -29,25 +31,6 @@ export function WeekStrip({ days }) {
         </li>
       ))}
     </ol>
-  );
-}
-
-/** A number with big − / + buttons either side; the middle can still be typed into. */
-function Stepper({ label, unit, value, onChange, step, decimal }) {
-  const bump = (dir) => {
-    const n = Math.max(0, (Number(value) || 0) + dir * step);
-    onChange(String(Math.round(n * 100) / 100));
-  };
-  return (
-    <div className="stepper">
-      <span className="stepper-label">{label}</span>
-      <div className="stepper-row">
-        <button type="button" className="round" aria-label={`${label} minus ${step}`} onClick={() => bump(-1)}><Minus size={18} /></button>
-        <input aria-label={label} inputMode={decimal ? 'decimal' : 'numeric'} value={value} onChange={(e) => onChange(e.target.value.replace(',', '.'))} placeholder="0" />
-        <button type="button" className="round" aria-label={`${label} plus ${step}`} onClick={() => bump(1)}><Plus size={18} /></button>
-      </div>
-      <span className="stepper-unit">{unit}</span>
-    </div>
   );
 }
 
@@ -95,29 +78,7 @@ function SetDots({ done, target }) {
 
 /** One exercise in a workout in progress: a row that opens into the set logger. */
 function ExerciseItem({ exercise, index, sessionId, sets, open, onToggle, onInfo, onLogged }) {
-  const mine = sets.filter((s) => s.exerciseName === exercise.name);
-  const target = targetSets(exercise.sets);
-  const last = exercise.lastSets ?? [];
-  const template = last[mine.length] ?? mine[mine.length - 1] ?? last[last.length - 1];
-  const [weight, setWeight] = useState('');
-  const [reps, setReps] = useState('');
-  const done = mine.length >= target;
-
-  useEffect(() => {
-    setWeight(template ? String(template.weightKg) : '');
-    setReps(template ? String(template.reps) : '');
-  }, [template?.weightKg, template?.reps, mine.length]);
-
-  async function log() {
-    if (reps === '' || Number(reps) <= 0) return;
-    const saved = await api.logSet(sessionId, {
-      exerciseName: exercise.name,
-      plannedExerciseId: exercise.id,
-      weightKg: Number(weight) || 0,
-      reps: Number(reps),
-    });
-    onLogged(exercise, mine.length + 1 >= target, saved);
-  }
+  const { mine, target, last, weight, setWeight, reps, setReps, done, canLog, log } = useSetLogger(exercise, sets, sessionId, onLogged);
 
   if (exercise.isWarmup) {
     return (
@@ -174,7 +135,7 @@ function ExerciseItem({ exercise, index, sessionId, sets, open, onToggle, onInfo
             <Stepper label="Weight" unit="kg" value={weight} onChange={setWeight} step={2.5} decimal />
             <Stepper label="Reps" unit="reps" value={reps} onChange={setReps} step={1} />
           </div>
-          <button className="primary big block" onClick={log} disabled={reps === '' || Number(reps) <= 0}>
+          <button className="primary big block" onClick={log} disabled={!canLog}>
             <Check size={20} strokeWidth={3} /> Log set {mine.length + 1}{done ? ' (extra)' : ` of ${target}`}
           </button>
           <button className="ghost block" onClick={() => onInfo(exercise)}><Info size={16} /> How to do it &amp; form check</button>
@@ -209,33 +170,6 @@ function AddExercise({ sessionId, current }) {
   );
 }
 
-/** Floating rest countdown shown after each logged set. */
-function RestTimer({ rest, onChange }) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(t);
-  }, []);
-  const left = Math.ceil((rest.endsAt - now) / 1000);
-  useEffect(() => {
-    if (left <= 0 && !rest.buzzed) {
-      try { navigator.vibrate?.([200, 100, 200]); } catch { /* not supported */ }
-      onChange({ ...rest, buzzed: true });
-    }
-    if (left < -8) onChange(null);
-  }, [left]);
-  const pct = Math.min(100, Math.max(0, 100 - (left / rest.total) * 100));
-  return (
-    <div className={`resttimer${left <= 0 ? ' over' : ''}`} role="timer" aria-live="polite">
-      <div className="rest-bar" style={{ width: `${pct}%` }} />
-      <Timer size={18} />
-      <span className="rest-text">{left > 0 ? <>Rest <strong>{clock(left)}</strong></> : <strong>Rest over, next set!</strong>}</span>
-      {left > 0 && <button onClick={() => onChange({ ...rest, endsAt: rest.endsAt + 30000, total: rest.total + 30 })}>+30s</button>}
-      <button onClick={() => onChange(null)}>{left > 0 ? 'Skip' : 'OK'}</button>
-    </div>
-  );
-}
-
 function Summary({ summary, onClose, workout, sessionId }) {
   const [sharing, setSharing] = useState(false);
   return (
@@ -266,6 +200,8 @@ export default function Today() {
   const [openId, setOpenId] = useState(null);
   const [info, setInfo] = useState(null);
   const [rest, setRest] = useState(null);
+  const [best, setBest] = useState(null);
+  const [focus, setFocus] = useState(false);
   const [skipping, setSkipping] = useState(false);
   const [skipNote, setSkipNote] = useState('');
   const [finished, setFinished] = useState(readFinished);
@@ -283,7 +219,7 @@ export default function Today() {
   const [both, error, load] = useLive(async () => {
     const today = await api.today();
     const session = today.activeSessionId ? await api.session(today.activeSessionId) : null;
-    return { today, session, week: await api.week(), summary: session ? await api.summary(session.id) : null };
+    return { today, session, week: await api.week(), glance: await api.glance(), summary: session ? await api.summary(session.id) : null };
   });
   const data = both?.today;
   const sets = both?.session?.sets ?? [];
@@ -309,9 +245,10 @@ export default function Today() {
   const startedAt = both.session?.createdAt;
   const minutes = startedAt ? Math.max(0, Math.round((Date.now() - startedAt) / 60000)) : 0;
 
-  function onLogged(ex, completed) {
-    const secs = restSeconds(ex.rest);
-    if (secs) setRest({ endsAt: Date.now() + secs * 1000, total: secs, buzzed: false });
+  function onLogged(ex, completed, saved) {
+    const after = getData().sets.filter((s) => s.sessionId === activeSessionId);
+    setRest(restFor(ex, nextUp(ex, completed, after, working)));
+    if (saved && api.isNewBest(saved)) setBest(saved);
     if (completed) {
       const i = working.findIndex((e) => e.id === ex.id);
       const next = working.slice(i + 1).concat(working.slice(0, i)).find((e) => sets.filter((s) => s.exerciseName === e.name).length < targetSets(e.sets));
@@ -323,6 +260,7 @@ export default function Today() {
     setFinished(ids);
     saveFinished(ids);
     setRest(null);
+    setFocus(false);
     setOpenId(undefined);
     scrollToTop(true);
   }
@@ -337,6 +275,13 @@ export default function Today() {
       <p className="eyebrow">{longDate(data.date)}</p>
       <h1>{day.kind === 'REST' ? 'Rest day' : day.name}</h1>
       <WeekStrip days={both.week} />
+      {both.glance && (both.glance.streak > 0 || both.glance.week.workouts > 0) && (
+        <div className="glance">
+          {both.glance.streak > 0 && <span className="glance-chip hot"><Flame size={15} /> {both.glance.streak}-day streak</span>}
+          <span className="glance-chip"><Dumbbell size={15} /> {plural(both.glance.week.workouts, 'workout')} this week</span>
+          {both.glance.week.volumeKg > 0 && <span className="glance-chip">{total(both.glance.week.volumeKg)} kg lifted</span>}
+        </div>
+      )}
       {!online && <p className="notice"><WifiOff size={16} /> You're offline. Sets save on this phone and sync later.</p>}
     </header>
   );
@@ -381,8 +326,8 @@ export default function Today() {
       {activeSessionId && !isFinished && (
         <div className="progressbar-wrap">
           <div className="progress-meta">
-            <span><strong>{doneSets}</strong> of {targets} sets</span>
-            <span className="muted">{minutes} min</span>
+            <span><strong>{doneSets}</strong> of {targets} sets · <span className="muted">{minutes} min</span></span>
+            <button type="button" className="focus-btn" onClick={() => setFocus(true)}><Maximize2 size={15} /> Focus mode</button>
           </div>
           <div className="progressbar"><div style={{ width: `${targets ? (doneSets / targets) * 100 : 0}%` }} /></div>
         </div>
@@ -439,7 +384,12 @@ export default function Today() {
         </>
       )}
 
-      {rest && <RestTimer rest={rest} onChange={setRest} />}
+      {rest && !focus && <RestTimer rest={rest} onChange={setRest} />}
+      {focus && activeSessionId && !isFinished && working.length > 0 && (
+        <FocusMode working={working} sets={sets} sessionId={activeSessionId} startId={shownOpen ?? firstOpen} onLogged={onLogged}
+          onInfo={setInfo} onFinish={finish} onClose={() => setFocus(false)} rest={rest} setRest={setRest} />
+      )}
+      {best && <Celebration best={best} onDone={() => setBest(null)} />}
       {info && <InfoSheet exercise={info} onClose={() => setInfo(null)} />}
     </div>
   );
